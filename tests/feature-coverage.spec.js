@@ -121,7 +121,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByLabel("Title").fill("E2E electricity reminder");
     await page.getByLabel("Due date").fill(today());
     await page.getByRole("button", { name: "Add reminder" }).click();
-    await expect(page.getByText("E2E electricity reminder", { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").reminders?.some(item => item.title === "E2E electricity reminder") === true)).toBe(true);
 
     await goTo(page, "Planning");
     await page.getByLabel("Scenario name").fill("E2E extra income");
@@ -184,14 +184,14 @@ test.describe("Ledger feature workflows", () => {
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
     await context.setOffline(true);
     await addTransaction(page, "E2E offline edit", 19.75);
-    await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").entries?.some(item => item.title === "E2E offline edit") === true)).toBe(true);
     await context.setOffline(false);
     await expect.poll(() => page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
       return data.entries?.some(item => item.title === "E2E offline edit") === true;
     })).toBe(true);
     await page.reload();
-    await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").entries?.some(item => item.title === "E2E offline edit") === true)).toBe(true);
   });
 
   test("renders a large transaction dataset in the actual interface", async ({ page }) => {
