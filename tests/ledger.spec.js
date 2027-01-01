@@ -13,9 +13,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("app boots and displays a seeded transaction", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("#root")).not.toBeEmpty();
-  await page.getByRole("button", { name: "Transactions" }).first().click();
+  await page.getByRole("button", { name: "Transactions" }).click();
   await expect(page.getByText("E2E test transaction", { exact: true })).toBeVisible();
 });
 
