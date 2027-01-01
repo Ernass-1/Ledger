@@ -432,3 +432,13 @@ footer{padding:20px 0 0}
 .theme-dark .upcoming-detail span.overdue{color:#e49a8c}
 .theme-dark .upcoming-detail span.due-today{color:#e1b66f}
 @media(max-width:760px){.upcoming-stats{gap:7px}.upcoming-stats>div{padding:10px 8px}.upcoming-stats strong{font-size:17px}.upcoming-detail{align-items:stretch}.upcoming-detail button{min-height:42px}}
+
+
+.goal-milestones{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.goal-milestones span{display:block;text-align:center;padding:5px 3px;border-radius:6px;background:#f1f3ef;color:#98a198;font-size:9px;font-weight:700}
+.goal-milestones span.reached{background:#e7f1e8;color:#397653}
+.goal-next-milestone{font-size:10px;color:#8a958c;margin:8px 0 0}
+.theme-dark .goal-milestones span{background:#29342d;color:#89968d}
+.theme-dark .goal-milestones span.reached{background:#294533;color:#a8d2b1}
+.theme-dark .goal-next-milestone{color:#9aa99e}
+@media(max-width:760px){.goal-milestones{gap:5px}.goal-milestones span{padding:7px 3px}}
