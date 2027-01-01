@@ -611,3 +611,8 @@ button[type="button"] > span {
 /* Calendar legend and detail captions: WCAG-readable text */
 .calendar-legend,.calendar-legend span,.calendar-entry small{color:#334155!important}
 .theme-dark .calendar-legend,.theme-dark .calendar-legend span,.theme-dark .calendar-entry small{color:#e2e8f0!important}
+
+
+/* Calendar expense amounts: ensure readable contrast in both themes */
+.calendar-entry .expense{color:#7c2d12!important}
+.theme-dark .calendar-entry .expense{color:#fdba74!important}
