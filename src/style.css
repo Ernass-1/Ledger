@@ -200,3 +200,15 @@ footer{padding:20px 0 0}
   .stat-card strong{font-size:15px}
   .balance-foot{font-size:10px}
 }
+
+/* Transaction deletion confirmation */
+.delete-confirm-modal { max-width: 440px; }
+.delete-confirm-copy { color: var(--muted, #777); line-height: 1.6; margin: 4px 0 22px; }
+.delete-confirm-copy strong { color: var(--text, #222); }
+.delete-confirm-actions { display: flex; gap: 10px; }
+.delete-confirm-actions button { flex: 1; justify-content: center; min-height: 46px; }
+.delete-confirm-actions .danger { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 520px) {
+  .delete-confirm-modal { width: 100%; max-width: none; }
+  .delete-confirm-actions { flex-direction: column-reverse; }
+}
