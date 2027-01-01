@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, X, LayoutDashboard, List, Settings, Check, ChevronDown } from "lucide-react";
 
@@ -17,15 +17,11 @@ export default function App() {
   const [form,setForm] = useState({title:"",amount:"",type:"expense",category:"Everyday",date:today(),note:""});
   const [notice,setNotice] = useState("");
   const [saveState,setSaveState] = useState("saved");
-  useEffect(() => {
-    setSaveState("saving");
-    const timer = setTimeout(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(data)); setSaveState("saved"); }
-      catch { setSaveState("error"); setNotice("Could not save: device storage may be full"); }
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [data]);
-  const save = next => setData(next);
+  const save = next => {
+    setData(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); setSaveState("saved"); }
+    catch { setSaveState("error"); setNotice("Could not save: device storage may be full"); }
+  };
   const total = data.entries.reduce((s,e)=>s+(e.type==="income"?1:-1)*Number(e.amount),0);
   const income = data.entries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
   const expenses = data.entries.filter(e=>e.type==="expense").reduce((s,e)=>s+Number(e.amount),0);
