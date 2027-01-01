@@ -110,7 +110,7 @@ export const validateLedgerBackup = value => {
     }
   }
   if (value.budgets !== undefined && (!isRecord(value.budgets) || Object.values(value.budgets).some(amount => amount !== "" && !finiteAmount(amount)))) return { valid: false, error: "Budget values must be non-negative numbers" };
-  if (value.budgetRollover !== undefined && !isRecord(value.budgetRollover)) return { valid: false, error: "Budget rollover settings must be an object" };
+  if (value.budgetRollover !== undefined && (!isRecord(value.budgetRollover) || Object.values(value.budgetRollover).some(enabled => typeof enabled !== "boolean"))) return { valid: false, error: "Budget rollover settings must contain boolean values" };
   if (value.categories !== undefined && (!isRecord(value.categories) || ["income", "expense"].some(type => value.categories[type] !== undefined && (!Array.isArray(value.categories[type]) || value.categories[type].length > 500 || !value.categories[type].every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 80))))) return { valid: false, error: "Category lists are malformed" };
   if (value.currency !== undefined && (typeof value.currency !== "string" || value.currency.length !== 3)) return { valid: false, error: "Currency code is malformed" };
   return { valid: true, error: "" };
