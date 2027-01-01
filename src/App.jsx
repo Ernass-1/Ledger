@@ -90,6 +90,7 @@ export default function App() {
   const [actionConfirm,setActionConfirm] = useState(null);
   const [search,setSearch] = useState("");
   const [selectedEntryIds,setSelectedEntryIds] = useState([]);
+  const [importPreview,setImportPreview] = useState(null);
   const [showArchivedSavings,setShowArchivedSavings] = useState(false);
   const [filter,setFilter] = useState("All");
   const [dateFrom,setDateFrom] = useState("");
@@ -404,7 +405,7 @@ export default function App() {
   const deleteGoal = id => { const goal=(data.goals||[]).find(g=>g.id===id); if(goal)setConfirmDialog({type:"goal",id,name:goal.name}); };
   const confirmSensitiveAction = () => { if(!confirmDialog)return; let saved=false;if(confirmDialog.type==="goal"){saved=save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});if(saved)setNotice("Savings goal deleted");} else if(confirmDialog.type==="pot"){saved=save({...data,pots:(data.pots||[]).filter(p=>p.id!==confirmDialog.id)});if(saved)setNotice("Savings pot deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){saved=save({...data,entries:[]});if(saved)setNotice("All transactions cleared");} else return;if(!saved)return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
   const exportData = () => { const exportedAt=new Date().toISOString(); const backup={...data,backupVersion:2,exportedAt,app:"Ledger"}; const json=JSON.stringify(backup,null,2); const blob=new Blob([json],{type:"application/json"}); const a=document.createElement("a"); const href=URL.createObjectURL(blob); a.href=href; a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(href); const record={id:exportedAt,createdAt:exportedAt,sizeBytes:blob.size,transactions:data.entries.length}; const history=[record,...readExportHistory()].slice(0,10); try{localStorage.setItem(EXPORT_KEY,exportedAt);localStorage.setItem(EXPORT_HISTORY_KEY,JSON.stringify(history));}catch{} setLastExport(exportedAt);setExportHistory(history); };
-  const importData = async file => {
+  const importData = async (file,mappingOverride=null) => {
     try {
       if(!file) return;
       if(file.size > 20*1024*1024) throw Error("File is larger than the 20 MB import limit");
@@ -437,6 +438,13 @@ export default function App() {
       const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
       if(!rows.length) throw Error("The spreadsheet is empty");
       if(rows.length>50001) throw Error("Spreadsheet exceeds the 50,000 row import limit");
+      const headers=(rows[0]||[]).map(value=>String(value||"").trim().toLowerCase());
+      const aliases={date:["date","transaction date","posted date"],type:["type","transaction type"],category:["category","expense category"],description:["description","title","name","merchant","payee"],amount:["amount","value","transaction amount"],account:["account","payment account"],"from account":["from account","source account"],"to account":["to account","destination account"],card:["card","card balance","bank balance"],cash:["cash","cash balance"]};
+      const detected=Object.fromEntries(Object.entries(aliases).map(([key,names])=>[key,headers.findIndex(header=>names.includes(header))]));
+      const transactionLike=detected.type>=0||detected.description>=0||detected.amount>=0;
+      const importKind=transactionLike?"transactions":"balances";
+      const defaultMapping=transactionLike?{date:detected.date,type:detected.type,category:detected.category,description:detected.description,amount:detected.amount,account:detected.account,"from account":detected["from account"],"to account":detected["to account"]}:{date:detected.date>=0?detected.date:0,card:detected.card>=0?detected.card:1,cash:detected.cash>=0?detected.cash:2};
+      if(!mappingOverride){setImportPreview({file,headers,mapping:defaultMapping,kind:importKind});return;}
       const dateFromCell=value=>{
         if(value instanceof Date && !Number.isNaN(value.getTime())) {
           const y=value.getFullYear(),m=String(value.getMonth()+1).padStart(2,"0"),d=String(value.getDate()).padStart(2,"0");
@@ -457,9 +465,7 @@ export default function App() {
         if(typeof value==="string") return Number(value.trim().replace(/\s/g,"").replace(",","."));
         return NaN;
       };
-      const headers=(rows[0]||[]).map(value=>String(value||"").trim().toLowerCase());
-      const aliases={date:["date","transaction date","posted date"],type:["type","transaction type"],category:["category","expense category"],description:["description","title","name","merchant","payee"],amount:["amount","value","transaction amount"],account:["account","payment account"],"from account":["from account","source account"],"to account":["to account","destination account"]};
-      const mapped=Object.fromEntries(Object.entries(aliases).map(([key,names])=>[key,headers.findIndex(header=>names.includes(header))]));
+      const mapped=mappingOverride;
       const required=["date","type","category","description","amount","account"];
       if(required.every(header=>mapped[header]>=0)) {
         const col=name=>mapped[name], imported=[], fingerprintCounts=new Map();
@@ -492,7 +498,7 @@ export default function App() {
       rows.forEach((row,index)=>{
         if(index===0&&typeof row?.[0]==="string"&&!dateFromCell(row[0])) return;
         if(!row||row.every(value=>value===null||value===""))return;
-        const date=dateFromCell(row[0]),card=numberOrNull(row[1]),cash=numberOrNull(row[2]);
+        const date=dateFromCell(row[mapped.date]),card=numberOrNull(row[mapped.card]),cash=numberOrNull(row[mapped.cash]);
         if(!date||((card===null||!Number.isFinite(card))&&(cash===null||!Number.isFinite(cash)))||(card!==null&&!Number.isFinite(card))||(cash!==null&&!Number.isFinite(cash))){rejected++;return;}
         const current={card:Number.isFinite(card)?card:(previous?.card||0),cash:Number.isFinite(cash)?cash:(previous?.cash||0)};
         const addRecord=(amount,title,category)=>{
@@ -513,6 +519,7 @@ export default function App() {
       setNotice("Import failed: "+(error?.message||"check the file format"));
     }
   };
+  const applyImportPreview = () => {if(!importPreview)return;const preview=importPreview;setImportPreview(null);importData(preview.file,preview.mapping);};
   const upcomingSchedules = [...(data.recurring||[]).map(item=>({...item,source:"recurring"})),...(data.subscriptions||[]).filter(item=>item.active!==false).map(item=>({...item,title:item.name,type:"expense",source:"subscription"}))].map(item=>{const due=new Date((item.nextDate||today())+"T12:00:00");const now=new Date(today()+"T12:00:00");const days=Math.round((due-now)/86400000);return {...item,days};}).sort((a,b)=>(a.nextDate||"").localeCompare(b.nextDate||""));
   const overdueSchedules = upcomingSchedules.filter(item=>item.days<0);
   const dueSoonSchedules = upcomingSchedules.filter(item=>item.days>=0&&item.days<=7);
