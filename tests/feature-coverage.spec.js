@@ -58,18 +58,20 @@ test.describe("Ledger feature workflows", () => {
     await boot(page);
     await goTo(page, "Goals");
     await page.locator("summary").filter({ hasText: "Create a savings pot" }).click();
-    await page.getByLabel("Pot name").fill("E2E emergency pot");
-    await page.getByLabel("Target amount").fill("400");
-    await page.getByRole("button", { name: "Create pot" }).click();
+    const potForm = page.locator("form.pot-create");
+    await potForm.getByLabel("Pot name").fill("E2E emergency pot");
+    await potForm.getByLabel("Target amount").fill("400");
+    await potForm.getByRole("button", { name: "Create pot" }).click();
     await expect(page.getByText("E2E emergency pot", { exact: true })).toBeVisible();
     await page.getByLabel("Amount for E2E emergency pot").fill("25");
     await page.getByRole("button", { name: "Add money" }).click();
     await expect(page.getByText(/25\.00/)).toBeVisible();
 
     await page.locator("summary").filter({ hasText: "Create a savings goal" }).click();
-    await page.getByLabel("Goal name").fill("E2E study goal");
-    await page.getByLabel("Target amount").fill("600");
-    await page.getByRole("button", { name: "Create goal" }).click();
+    const goalForm = page.locator("details").filter({ has: page.locator("summary", { hasText: "Create a savings goal" }) }).locator("form");
+    await goalForm.getByLabel("Goal name").fill("E2E study goal");
+    await goalForm.getByLabel("Target amount").fill("600");
+    await goalForm.getByRole("button", { name: "Create goal" }).click();
     await expect(page.getByText("E2E study goal", { exact: true })).toBeVisible();
 
     await page.getByTitle("Edit goal").click();
