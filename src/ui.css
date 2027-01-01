@@ -545,3 +545,38 @@ small {
 }
 .theme-dark .trend-up { color: #86d9a1; }
 .theme-dark .trend-down { color: #ff9a9a; }
+
+
+/* Additional WCAG AA contrast coverage identified by full-screen browser scans */
+.chart-legend span,
+.history-labels span,
+footer,
+.calendar-spending-summary span,
+.insights-period,
+.goal-count,
+.chart-empty,
+.forecast-stats span,
+.subscription-per-month,
+.subscription-summary span,
+article small,
+.danger-zone > p,
+.type-toggle > button {
+  color: #475569;
+}
+.theme-dark .chart-legend span,
+.theme-dark .history-labels span,
+.theme-dark footer,
+.theme-dark .calendar-spending-summary span,
+.theme-dark .insights-period,
+.theme-dark .goal-count,
+.theme-dark .chart-empty,
+.theme-dark .forecast-stats span,
+.theme-dark .subscription-per-month,
+.theme-dark .subscription-summary span,
+.theme-dark article small,
+.theme-dark .danger-zone > p,
+.theme-dark .type-toggle > button {
+  color: #c1cbd6;
+}
+.chart-empty { color: #475569; }
+.theme-dark .chart-empty { color: #c1cbd6; }
