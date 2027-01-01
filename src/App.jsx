@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import CloudBackups from "./CloudBackups.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat } from "lucide-react";
 
@@ -37,6 +37,18 @@ export default function App() {
       }
     }).catch(() => { if (active) setStorageMode("local"); });
     return () => { active = false; };
+  }, []);
+  // Keep other open Ledger tabs in sync after a successful local save.
+  useEffect(() => {
+    const syncFromOtherTab = event => {
+      if (event.key !== KEY || !event.newValue) return;
+      try {
+        const incoming = JSON.parse(event.newValue);
+        if (incoming && Array.isArray(incoming.entries)) setData(incoming);
+      } catch { /* Ignore incomplete or malformed cross-tab writes. */ }
+    };
+    window.addEventListener("storage", syncFromOtherTab);
+    return () => window.removeEventListener("storage", syncFromOtherTab);
   }, []);
   const [autoBackups,setAutoBackups] = useState(readAutoBackups);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
@@ -327,7 +339,7 @@ export default function App() {
   const toggleSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).map(item=>item.id===id?{...item,active:item.active===false}:item)});
   const deleteSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).filter(item=>item.id!==id)});
   const advanceDate = (date,frequency,anchorDay) => advanceCalendarDate(date,frequency,anchorDay);
-  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));const schedule=dueDatesThrough(item.nextDate,item.frequency,billingDay,end);const next=schedule.nextDate;const entries=schedule.dates.map((date,index)=>({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:date,createdAt:Date.now()+index})); if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const existing=new Set(data.entries.filter(e=>e.recurringId===id&&e.scheduledDate).map(e=>e.scheduledDate));const unique=entries.filter(e=>!existing.has(e.scheduledDate));if(!save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next,billingDay}:r)}))return;setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
+  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));const schedule=dueDatesThrough(item.nextDate,item.frequency,billingDay,end);const next=schedule.nextDate;const entries=schedule.dates.map((date,index)=>({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:date,createdAt:Date.now()+index})); if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const unique=entries.filter(e=>!isRecurringOccurrenceRecorded(data.entries,item,e.date,id));if(!save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next,billingDay}:r)}))return;setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
   const editRecurring = item => openEditModal("Edit recurring schedule",[
     {key:"title",label:"Description",value:item.title,required:true},
     {key:"amount",label:"Amount",value:item.amount,type:"number",min:"0.01",step:"0.01",required:true},
