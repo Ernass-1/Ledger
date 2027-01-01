@@ -968,3 +968,35 @@ footer{padding:20px 0 0}
  .month-end-forecast-grid>div{padding:10px 8px}
  .month-end-forecast-grid strong{font-size:11px}
 }
+
+
+/* Category comparison */
+.category-compare-toggle{display:flex;gap:4px;padding:3px;border:1px solid #e4e9e2;border-radius:9px;background:#f4f6f2}
+.category-compare-toggle button{border:0;background:transparent;color:#7b877d;padding:7px 11px;border-radius:7px;font-size:11px;font-weight:600}
+.category-compare-toggle button.active{background:#fff;color:#294c38;box-shadow:0 1px 3px #1c33201a}
+.category-compare-periods{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;color:#89928a;font-size:11px}
+.category-compare-periods strong{color:#4b594e;font-weight:600}
+.category-compare-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.category-compare-total>div,.category-compare-values>div{padding:11px;border:1px solid #e8ece6;border-radius:9px;background:#fbfcfa;min-width:0}
+.category-compare-total span,.category-compare-values span{display:block;color:#8b958d;font-size:10px;margin-bottom:6px}
+.category-compare-total strong{display:block;font:700 14px Manrope,sans-serif;overflow-wrap:anywhere}
+.category-compare-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.category-compare-row{padding:12px;border:1px solid #e9ede8;border-radius:10px}
+.category-compare-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.category-compare-row-head>strong{font-size:12px}
+.category-compare-row-head>span{font-size:11px;font-weight:600;text-align:right}
+.category-compare-values{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.category-compare-values strong{font-size:12px;color:#465248}
+.theme-dark .category-compare-toggle{background:#202d25;border-color:#35443a}
+.theme-dark .category-compare-toggle button{color:#aab8ac}
+.theme-dark .category-compare-toggle button.active{background:#35483a;color:#e3eee4;box-shadow:none}
+.theme-dark .category-compare-periods strong,.theme-dark .category-compare-values strong{color:#e0e9e1}
+.theme-dark .category-compare-total>div,.theme-dark .category-compare-values>div,.theme-dark .category-compare-row{background:#202d25;border-color:#35443a}
+@media(max-width:600px){
+ .category-comparison-panel .section-head{align-items:flex-start;flex-direction:column}
+ .category-compare-total{gap:6px}
+ .category-compare-total>div{padding:9px 7px}
+ .category-compare-total strong{font-size:12px}
+ .category-compare-row-head{align-items:flex-start;flex-direction:column}
+ .category-compare-row-head>span{text-align:left}
+}
