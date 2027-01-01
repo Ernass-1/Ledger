@@ -58,3 +58,60 @@ test("no critical accessibility violations on the main screen", async ({ page })
   const critical = results.violations.filter(item => item.impact === "critical");
   expect(critical, JSON.stringify(critical.map(item => ({ id: item.id, description: item.description })))).toEqual([]);
 });
+
+test("app falls back to browser storage when IndexedDB is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", {
+      configurable: true,
+      value: {
+        open() {
+          const request = {};
+          queueMicrotask(() => {
+            request.error = new Error("IndexedDB disabled in recovery test");
+            request.onerror?.({ target: request });
+          });
+          return request;
+        }
+      }
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("#root")).not.toBeEmpty();
+  await page.getByRole("button", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).first().click();
+  await page.getByLabel("Description").fill("Storage recovery check");
+  await page.getByLabel("Amount").fill("4.25");
+  await page.getByRole("button", { name: "Save transaction" }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
+    return data.entries?.some(item => item.title === "Storage recovery check") === true;
+  })).toBe(true);
+});
+
+test("sequential edits stay synchronized across two open tabs", async ({ page, context }) => {
+  const second = await context.newPage();
+  await second.addInitScript(() => {
+    localStorage.setItem("ledger.data.v1", JSON.stringify({
+      currency: "EUR",
+      entries: [{ id: "e2e-transaction", date: "2027-01-02", type: "expense", amount: 12.5, title: "E2E test transaction", category: "Food & drink", account: "card" }],
+      budgets: {}, goals: [], pots: [], recurring: [], subscriptions: [], templates: [],
+      assets: [], liabilities: [], peopleBalances: [], categories: { income: [], expense: [] }
+    }));
+  });
+  await page.goto("/");
+  await second.goto("/");
+  await page.getByRole("button", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).first().click();
+  await page.getByLabel("Description").fill("Created in first tab");
+  await page.getByLabel("Amount").fill("6");
+  await page.getByRole("button", { name: "Save transaction" }).click();
+  await expect(second.getByText("Created in first tab", { exact: true })).toBeVisible();
+
+  await second.getByRole("button", { name: "Transactions" }).click();
+  await second.getByRole("button", { name: "Add transaction" }).first().click();
+  await second.getByLabel("Description").fill("Created in second tab");
+  await second.getByLabel("Amount").fill("8");
+  await second.getByRole("button", { name: "Save transaction" }).click();
+  await expect(page.getByText("Created in second tab", { exact: true })).toBeVisible();
+  await second.close();
+});
