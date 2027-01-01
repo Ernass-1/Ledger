@@ -6,7 +6,7 @@ const KEY = "ledger.data.v1";
 const currencies = ["EUR","USD","GBP","PLN","SEK","NOK","DKK"];
 const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); return { currency: x.currency || "EUR", entries: Array.isArray(x.entries) ? x.entries : [] }; } catch { return { currency:"EUR", entries:[] }; } };
 const money = (n,c) => new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(n);
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 
 export default function App() {
   const [data,setData] = useState(read);
@@ -43,14 +43,14 @@ export default function App() {
         const sheet = book.Sheets[book.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
         const parsedDate = v => {
-          if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+          if (v instanceof Date && !isNaN(v)) return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
           if (typeof v === "number") return new Date(Math.round((v-25569)*86400*1000)).toISOString().slice(0,10);
           const d = new Date(v); return v && !isNaN(d) ? d.toISOString().slice(0,10) : null;
         };
         const num = v => typeof v==="number" ? v : (typeof v==="string" ? Number(v.replace(",", ".")) : NaN);
         const records=[];
         let previous=null;
-        rows.slice(2).forEach((row,index)=>{
+        rows.forEach((row,index)=>{
           const date=parsedDate(row[0]), card=num(row[1]), cash=num(row[2]);
           if(!date || (!Number.isFinite(card)&&!Number.isFinite(cash))) return;
           const current={card:Number.isFinite(card)?card:(previous?.card||0),cash:Number.isFinite(cash)?cash:(previous?.cash||0)};
