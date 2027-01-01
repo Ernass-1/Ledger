@@ -86,8 +86,8 @@ export default function App() {
           localStorage.setItem(BACKUP_KEY,JSON.stringify(trimmed));setAutoBackups(trimmed);
         } catch { setNotice("Automatic backup could not be updated; your main data will still be saved."); }
       }
-      localStorage.setItem(KEY,JSON.stringify(next));setData(next);setSaveState("saved");
-    } catch { setSaveState("error");setNotice("Could not save: device storage may be full or unavailable. Your current screen data has not been changed."); }
+      localStorage.setItem(KEY,JSON.stringify(next));setData(next);setSaveState("saved");return true;
+    } catch { setSaveState("error");setNotice("Could not save: device storage may be full or unavailable. Your current screen data has not been changed.");return false; }
   };
   const createAutoBackup = () => {
     try {
@@ -100,7 +100,7 @@ export default function App() {
   const restoreAutoBackup = backup => {
     if(!backup?.data || !Array.isArray(backup.data.entries))return;
     if(!confirm("Restore this backup from "+backupLabel(backup.createdAt)+"? Your current data will first be saved as an automatic backup."))return;
-    save(backup.data);setNotice("Backup restored");setTimeout(()=>setNotice(""),2600);
+    if(save(backup.data)){setNotice("Backup restored");setTimeout(()=>setNotice(""),2600);}
   };
   const total = data.entries.reduce((s,e)=>s+(e.type==="transfer"?0:(e.type==="income"?1:-1)*Number(e.amount)),0);
   const income = data.entries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
@@ -295,7 +295,7 @@ export default function App() {
   const changeGoalProgress = (id,amount,direction) => { const value=Number(amount);if(!(value>0))return;const goal=(data.goals||[]).find(g=>g.id===id);if(!goal)return;if(direction==="withdraw"&&value>Number(goal.current||0)){setNotice("Withdrawal exceeds this goal’s saved amount");setTimeout(()=>setNotice(""),2200);return;}const activity={id:crypto.randomUUID(),type:direction,amount:value,date:today(),createdAt:new Date().toISOString()};save({...data,goals:(data.goals||[]).map(g=>g.id===id?{...g,current:Math.max(0,Number(g.current||0)+(direction==="add"?value:-value)),history:[...(g.history||[]),activity]}:g)});setContribution({...contribution,[id]:""});setNotice(direction==="add"?"Goal contribution recorded":"Goal withdrawal recorded");setTimeout(()=>setNotice(""),2200); };
   const renderSavingsHistory = history => <details className="savings-history"><summary>Activity history <span>{(history||[]).length} entries</span></summary>{(history||[]).length?<div className="savings-history-list">{[...(history||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||"")).map(item=><div className="savings-history-item" key={item.id}><span className={"savings-history-icon "+(item.type==="add"?"deposit":"withdrawal")}>{item.type==="add"?<ArrowDownLeft size={15}/>:<ArrowUpRight size={15}/>}</span><div><strong>{item.type==="add"?"Deposit":"Withdrawal"}</strong><small>{item.date?new Date(item.date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"Date unavailable"}</small></div><b className={item.type==="add"?"positive":"negative"}>{item.type==="add"?"+":"−"}{money(Number(item.amount||0),data.currency)}</b></div>)}</div>:<p className="savings-history-empty">No activity recorded yet. Older balance changes were not saved in the history.</p>}</details>;
   const deleteGoal = id => { const goal=(data.goals||[]).find(g=>g.id===id); if(goal)setConfirmDialog({type:"goal",id,name:goal.name}); };
-  const confirmSensitiveAction = () => { if(!confirmDialog)return; if(confirmDialog.type==="goal"){save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});setNotice("Savings goal deleted");} else if(confirmDialog.type==="pot"){save({...data,pots:(data.pots||[]).filter(p=>p.id!==confirmDialog.id)});setNotice("Savings pot deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){save({...data,entries:[]});setNotice("All transactions cleared");} else return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
+  const confirmSensitiveAction = () => { if(!confirmDialog)return; let saved=false;if(confirmDialog.type==="goal"){saved=save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});if(saved)setNotice("Savings goal deleted");} else if(confirmDialog.type==="pot"){saved=save({...data,pots:(data.pots||[]).filter(p=>p.id!==confirmDialog.id)});if(saved)setNotice("Savings pot deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){saved=save({...data,entries:[]});if(saved)setNotice("All transactions cleared");} else return;if(!saved)return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
   const exportData = () => { const exportedAt=new Date().toISOString(); const backup={...data,backupVersion:2,exportedAt,app:"Ledger"}; const json=JSON.stringify(backup,null,2); const blob=new Blob([json],{type:"application/json"}); const a=document.createElement("a"); const href=URL.createObjectURL(blob); a.href=href; a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(href); const record={id:exportedAt,createdAt:exportedAt,sizeBytes:blob.size,transactions:data.entries.length}; const history=[record,...readExportHistory()].slice(0,10); try{localStorage.setItem(EXPORT_KEY,exportedAt);localStorage.setItem(EXPORT_HISTORY_KEY,JSON.stringify(history));}catch{} setLastExport(exportedAt);setExportHistory(history); };
   const importData = async file => {
     try {
@@ -325,8 +325,8 @@ export default function App() {
         if(!confirm(summary)) return;
         const mergeById=(current,incoming)=>{const map=new Map((current||[]).map(v=>[v.id||JSON.stringify(v),v]));(incoming||[]).forEach(v=>map.set(v.id||JSON.stringify(v),v));return [...map.values()];};
         const cats=x.categories&&typeof x.categories==="object"?x.categories:{};
-        save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:[...unique,...data.entries],budgets:{...(data.budgets||{}),...(x.budgets||{})},budgetRollover:{...(data.budgetRollover||{}),...(x.budgetRollover||{})},goals:mergeById(data.goals,x.goals),pots:mergeById(data.pots,x.pots),recurring:mergeById(data.recurring,x.recurring),assets:mergeById(data.assets,x.assets),liabilities:mergeById(data.liabilities,x.liabilities),peopleBalances:mergeById(data.peopleBalances,x.peopleBalances),subscriptions:mergeById(data.subscriptions,x.subscriptions),categories:{income:[...new Set([...(data.categories?.income||[]),...(cats.income||[])])],expense:[...new Set([...(data.categories?.expense||[]),...(cats.expense||[])])] }});
-        setNotice("Backup merged: "+unique.length+" new, "+duplicateCount+" duplicates skipped");
+        const saved=save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:[...unique,...data.entries],budgets:{...(data.budgets||{}),...(x.budgets||{})},budgetRollover:{...(data.budgetRollover||{}),...(x.budgetRollover||{})},goals:mergeById(data.goals,x.goals),pots:mergeById(data.pots,x.pots),recurring:mergeById(data.recurring,x.recurring),assets:mergeById(data.assets,x.assets),liabilities:mergeById(data.liabilities,x.liabilities),peopleBalances:mergeById(data.peopleBalances,x.peopleBalances),subscriptions:mergeById(data.subscriptions,x.subscriptions),categories:{income:[...new Set([...(data.categories?.income||[]),...(cats.income||[])])],expense:[...new Set([...(data.categories?.expense||[]),...(cats.expense||[])])] }});
+        if(saved)setNotice("Backup merged: "+unique.length+" new, "+duplicateCount+" duplicates skipped");
       } else {
         const bytes = await file.arrayBuffer();
         const book = XLSX.read(bytes,{type:"array",cellDates:true});
@@ -349,8 +349,7 @@ export default function App() {
           const unique=imported.filter(e=>{const key=fingerprint(e);if((e.id&&knownIds.has(e.id))||knownFingerprints.has(key))return false;if(e.id)knownIds.add(e.id);knownFingerprints.add(key);return true;});
           const skipped=imported.length-unique.length;
           if(!confirm("Found "+imported.length+" transactions. "+unique.length+" are new; "+skipped+" duplicates will be skipped. Add only new transactions?")) return;
-          save({...data,entries:[...unique,...data.entries]});
-          setNotice("Spreadsheet import: "+unique.length+" added, "+skipped+" duplicates skipped");
+          if(save({...data,entries:[...unique,...data.entries]}))setNotice("Spreadsheet import: "+unique.length+" added, "+skipped+" duplicates skipped");
           setTimeout(()=>setNotice(""),3200);
           return;
         }
@@ -378,8 +377,7 @@ export default function App() {
         if(!confirm("Found "+records.length+" balance records in "+file.name+". OK adds or updates these imported records; Cancel leaves existing data unchanged.")) return;
         const byId=new Map(data.entries.map(e=>[e.id,e]));
         records.forEach(e=>byId.set(e.id,e));
-        save({...data,entries:[...byId.values()]});
-        setNotice("Imported "+records.length+" spreadsheet records");
+        if(save({...data,entries:[...byId.values()]}))setNotice("Imported "+records.length+" spreadsheet records");
       }
     } catch (err) { setNotice("Import failed: "+(err.message||"check the file format")); }
     setTimeout(()=>setNotice(""),3200);
