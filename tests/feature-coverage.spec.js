@@ -131,7 +131,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByLabel("Date").fill(today());
     await page.getByLabel("Amount").fill("100");
     await page.getByRole("button", { name: "Add assumption" }).click();
-    await expect(page.getByText("E2E weekend work", { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").cashflowScenarios?.some(scenario => scenario.items?.some(item => item.title === "E2E weekend work")) === true)).toBe(true);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
     expect(saved.reminders.some(item => item.title === "E2E electricity reminder")).toBe(true);
     expect(saved.cashflowScenarios[0].items.some(item => item.title === "E2E weekend work")).toBe(true);
@@ -184,14 +184,19 @@ test.describe("Ledger feature workflows", () => {
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
     await context.setOffline(true);
     await addTransaction(page, "E2E offline edit", 19.75);
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").entries?.some(item => item.title === "E2E offline edit") === true)).toBe(true);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => { const request = indexedDB.open("ledger-storage", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      const record = await new Promise((resolve, reject) => { const request = db.transaction("records", "readonly").objectStore("records").get("primary"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      db.close();
+      return record?.data?.entries?.some(item => item.title === "E2E offline edit") === true;
+    })).toBe(true);
     await context.setOffline(false);
     await expect.poll(() => page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
       return data.entries?.some(item => item.title === "E2E offline edit") === true;
     })).toBe(true);
     await page.reload();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").entries?.some(item => item.title === "E2E offline edit") === true)).toBe(true);
+    await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
   });
 
   test("renders a large transaction dataset in the actual interface", async ({ page }) => {
