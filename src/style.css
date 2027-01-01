@@ -586,3 +586,9 @@ footer{padding:20px 0 0}
 .theme-dark .rollover-settings label{border-color:#34443a}
 .theme-dark .rollover-settings small,.theme-dark .budget-rollover-note{color:#9aa99e}
 @media(max-width:600px){.rollover-settings{grid-template-columns:1fr}.rollover-settings label{min-height:48px}}
+
+
+/* Transaction tags */
+.transaction-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.transaction-tags span{display:inline-flex;align-items:center;padding:3px 7px;border-radius:20px;background:#edf3ed;color:#55725c;font-size:9px;font-weight:650;line-height:1.3}
+.theme-dark .transaction-tags span{background:#2b3d31;color:#b5d0ba}
