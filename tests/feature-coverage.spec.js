@@ -229,4 +229,51 @@ test.describe("Ledger feature workflows", () => {
       .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
     expect(failures, JSON.stringify(failures, null, 2)).toEqual([]);
   });
+
+  test("edits a transaction and exercises both keep and confirm delete dialog actions", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Transactions");
+    await page.getByRole("button", { name: "Edit Feature seed transaction" }).click();
+    const editDialog = page.getByRole("dialog", { name: "Edit transaction" });
+    await editDialog.getByLabel("Description").fill("E2E edited transaction");
+    await editDialog.getByLabel("Amount").fill("18.25");
+    await editDialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("E2E edited transaction", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete E2E edited transaction" }).click();
+    const confirmation = page.getByRole("dialog", { name: "Delete transaction?" });
+    await expect(confirmation).toContainText("E2E edited transaction");
+    await confirmation.getByRole("button", { name: "Keep transaction" }).click();
+    await expect(page.getByText("E2E edited transaction", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete E2E edited transaction" }).click();
+    await page.getByRole("dialog", { name: "Delete transaction?" }).getByRole("button", { name: "Delete transaction" }).click();
+    await expect(page.getByText("E2E edited transaction", { exact: true })).toHaveCount(0);
+  });
+
+  test("covers net-worth assets, people balances and category budget settings", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Insights");
+    await page.locator("summary").filter({ hasText: "Net worth & assets" }).click();
+    const assetForm = page.locator("form.net-worth-add");
+    await assetForm.getByLabel("Name").fill("E2E savings account");
+    await assetForm.getByLabel("Amount").fill("350");
+    await assetForm.getByLabel("Type").selectOption("asset");
+    await assetForm.getByRole("button", { name: "Add item" }).click();
+    await expect(page.getByText("E2E savings account", { exact: true })).toBeVisible();
+
+    await page.locator("summary").filter({ hasText: "People & balances" }).click();
+    const peopleForm = page.locator("form.people-add");
+    await peopleForm.getByLabel("Person").fill("E2E Alex");
+    await peopleForm.getByLabel("Amount").fill("42");
+    await peopleForm.getByLabel("Direction").selectOption("owed");
+    await peopleForm.getByRole("button", { name: "Add balance" }).click();
+    await expect(page.getByText("E2E Alex", { exact: true })).toBeVisible();
+
+    await goTo(page, "Settings");
+    await page.locator("summary").filter({ hasText: "Monthly category budgets" }).click();
+    await page.getByLabel("Food & drink monthly budget").fill("120");
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").budgets?.["Food & drink"])).toBe(120);
+  });
+
 });
