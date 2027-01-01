@@ -92,7 +92,7 @@ export default function App() {
             const rawDate=row[col("date")];
             const date=rawDate instanceof Date?rawDate.toISOString().slice(0,10):typeof rawDate==="number"?new Date(Math.round((rawDate-25569)*86400*1000)).toISOString().slice(0,10):String(rawDate).slice(0,10);
             const type=String(row[col("type")]).trim().toLowerCase();
-            return {id:"ledger-import-"+date+"-"+index+"-"+crypto.randomUUID(),date,type,category:String(row[col("category")]||"Other"),title:String(row[col("description")]||"Imported transaction"),amount:Number(row[col("amount")]),account:String(row[col("account")]||"card").toLowerCase(),fromAccount:String(row[col("from account")]||"").toLowerCase(),toAccount:String(row[col("to account")]||"").toLowerCase(),note:"Imported from Ledger spreadsheet",createdAt:Date.now()+index};
+            return {id:"ledger-import-"+date+"-"+index,date,type,category:String(row[col("category")]||"Other"),title:String(row[col("description")]||"Imported transaction"),amount:Number(row[col("amount")]),account:String(row[col("account")]||"card").toLowerCase(),fromAccount:String(row[col("from account")]||"").toLowerCase(),toAccount:String(row[col("to account")]||"").toLowerCase(),note:"Imported from Ledger spreadsheet",createdAt:Date.now()+index};
           }).filter(e=>["income","expense","transfer"].includes(e.type)&&Number.isFinite(e.amount));
           if(!imported.length) throw Error("No usable Ledger transaction rows found");
           if(!confirm("Found "+imported.length+" Ledger transactions in "+file.name+". OK adds them to your current data; Cancel leaves existing data unchanged.")) return;
