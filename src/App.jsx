@@ -31,6 +31,10 @@ export default function App() {
       if (!active || storageWriteVersion.current !== startingVersion) return;
       setData(result.data);
       setStorageMode(result.backend);
+      if (result.needsWrite) {
+        const updatedAt=Date.now()+storageWriteVersion.current;
+        persistLedgerStorage(result.data,updatedAt).catch(()=>setStorageMode("local"));
+      }
     }).catch(() => { if (active) setStorageMode("local"); });
     return () => { active = false; };
   }, []);
