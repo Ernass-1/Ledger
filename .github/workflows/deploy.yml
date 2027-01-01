@@ -20,6 +20,15 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
