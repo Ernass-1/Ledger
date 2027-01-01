@@ -442,3 +442,14 @@ footer{padding:20px 0 0}
 .theme-dark .goal-milestones span.reached{background:#294533;color:#a8d2b1}
 .theme-dark .goal-next-milestone{color:#9aa99e}
 @media(max-width:760px){.goal-milestones{gap:5px}.goal-milestones span{padding:7px 3px}}
+
+
+.insights-report-head{gap:12px;align-items:center;margin-bottom:16px}
+.insights-report-head .secondary{white-space:nowrap;min-height:40px}
+.report-controls{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:12px;background:#f7f8f5;border-radius:8px}
+.report-controls label{font-size:11px;font-weight:600;color:#68736b}
+.report-controls input{height:38px;border:1px solid #e3e8e1;border-radius:7px;padding:0 10px;background:#fff;color:#364239;font:inherit;font-size:12px}
+.theme-dark .report-controls{background:#242e28}
+.theme-dark .report-controls label{color:#a7b3aa}
+.theme-dark .report-controls input{background:#1c2420;border-color:#3a463d;color:#e5ebe6}
+@media(max-width:480px){.insights-report-head{align-items:flex-start;flex-direction:column}.insights-report-head .secondary{width:100%;justify-content:center}.report-controls{align-items:stretch;flex-direction:column;gap:7px}.report-controls input{width:100%;min-height:42px}}
