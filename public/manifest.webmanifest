@@ -1,0 +1,11 @@
+{
+  "name": "Ledger — Personal Finance",
+  "short_name": "Ledger",
+  "description": "A calm, private place to keep track of your money.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#254b3b",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
