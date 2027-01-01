@@ -495,12 +495,21 @@ export default function App() {
   const overdueSchedules = upcomingSchedules.filter(item=>item.days<0);
   const dueSoonSchedules = upcomingSchedules.filter(item=>item.days>=0&&item.days<=7);
   const upcomingTotal = dueSoonSchedules.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const automaticReminders = [
+    ...(data.subscriptions||[]).filter(item=>item.active!==false).map(item=>({id:"subscription-"+item.id,title:item.name,kind:"Subscription",date:item.nextDate,amount:Number(item.amount||0),type:"expense"})),
+    ...(data.recurring||[]).map(item=>({id:"recurring-"+item.id,title:item.title,kind:item.type==="income"?"Recurring income":"Recurring bill",date:item.nextDate,amount:Number(item.amount||0),type:item.type||"expense"})),
+    ...(data.goals||[]).filter(item=>item.deadline).map(item=>({id:"goal-"+item.id,title:item.name,kind:"Savings goal deadline",date:item.deadline,amount:null,type:"goal"}))
+  ].filter(item=>validISODate(item.date)).map(item=>({...item,days:Math.round((new Date(item.date+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000)})).filter(item=>item.days<=60).sort((a,b)=>a.date.localeCompare(b.date));
   const forecastEnd = (()=>{const d=new Date(today()+"T12:00:00");d.setDate(d.getDate()+30);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
   const forecastItems = [...upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<=forecastEnd&&guard<40){if(date>=today())rows.push({...item,forecastDate:date});date=advanceDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}return rows;}),...(data.plannedCashflow||[]).filter(item=>item.date>=today()&&item.date<=forecastEnd).map(item=>({...item,forecastDate:item.date,source:"planned"}))];
   const forecastIncome = forecastItems.filter(item=>item.type==="income").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const forecastExpenses = forecastItems.filter(item=>item.type==="expense").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const forecastNet = forecastIncome-forecastExpenses;
   const forecastBalance = total+forecastNet;
+  const scenarioHorizonEnd = (()=>{const d=new Date(today()+"T12:00:00");d.setDate(d.getDate()+90);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
+  const scenarioBaseItems = [...upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<today()&&guard<40){date=advanceDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}while(date<=scenarioHorizonEnd&&guard<100){if(date>=today())rows.push({...item,date});date=advanceDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}return rows;}),...(data.plannedCashflow||[]).filter(item=>item.date>=today()&&item.date<=scenarioHorizonEnd)];
+  const scenarioBaseNet = scenarioBaseItems.reduce((sum,item)=>sum+(item.type==="income"?1:-1)*Number(item.amount||0),0);
+  const scenarioResults = (data.cashflowScenarios||[]).map(scenario=>{const items=(scenario.items||[]).filter(item=>item.date>=today()&&item.date<=scenarioHorizonEnd);const net=scenarioBaseNet+items.reduce((sum,item)=>sum+(item.type==="income"?1:-1)*Number(item.amount||0),0);return {id:scenario.id,name:scenario.name,items,net,projectedBalance:total+net};});
   const monthEndDate = (()=>{const d=new Date(today()+"T12:00:00");d.setMonth(d.getMonth()+1,0);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
   const elapsedMonthDays = Number(today().slice(8,10));
   const daysRemainingInMonth = Math.max(0,Number(monthEndDate.slice(8,10))-elapsedMonthDays);
