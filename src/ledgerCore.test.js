@@ -36,7 +36,7 @@ test("offline worker has navigation fallback and runtime asset caching; CSS incl
   const worker=readFileSync(new URL("../public/sw.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("./style.css",import.meta.url),"utf8");
   assert.match(worker,/event\.request\.mode === "navigate"/);
-  assert.match(worker,/catch\(\) => caches\.match\("\.\/"\)/);
+  assert.ok(worker.includes('.catch(() => caches.match("./"))'));
   assert.match(worker,/cache\.put\(event\.request, copy\)/);
   assert.match(css,/@media\(max-width:760px\)/);
   assert.match(css,/@media\(max-width:390px\)/);
