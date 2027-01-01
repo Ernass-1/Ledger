@@ -226,7 +226,7 @@ export default function App() {
   const calendarLastDay = new Date(calendarFirst.getFullYear(),calendarFirst.getMonth()+1,0);
   const calendarRangeEnd = calendarCells[calendarCells.length-1];
   const calendarSchedules = [...(data.recurring||[]).map(item=>({...item,source:"recurring"})),...(data.subscriptions||[]).filter(item=>item.active!==false).map(item=>({...item,title:item.name,type:"expense",source:"subscription"}))];
-  const calendarScheduledItems = calendarSchedules.flatMap(item=>{let date=item.nextDate||today(),guard=0;const rows=[];while(date<=calendarRangeEnd&&guard<500){if(date>=calendarCells[0])rows.push({date,item,source:item.source,key:item.id+"-"+date});date=advanceCalendarDate(date,item.frequency||"monthly",item.billingDay);guard++;}return rows;});
+  const calendarScheduledItems = calendarSchedules.flatMap(item=>{let date=item.nextDate||today(),guard=0;const rows=[];while(date<=calendarRangeEnd&&guard<500){if(date>=calendarCells[0])rows.push({date,item,source:item.source,key:item.id+"-"+date});date=advanceCalendarDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}return rows;});
   const calendarSelectedSchedules = calendarScheduledItems.filter(row=>row.date===calendarDate);
   const calendarMonthSchedules = calendarScheduledItems.filter(row=>row.date.slice(0,7)===calendarMonth);
   const calendarScheduledIncome = calendarMonthSchedules.filter(row=>row.item.type==="income").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
@@ -258,21 +258,21 @@ export default function App() {
   const subscriptionMonthlyTotal = (data.subscriptions||[]).filter(item=>item.active!==false).reduce((sum,item)=>sum+subscriptionMonthly(item),0);
   const recordSubscriptionPayment = id => {
     const item=(data.subscriptions||[]).find(x=>x.id===id);if(!item||item.active===false)return;
-    const end=today();let due=item.nextDate||end,guard=0;const dueDates=[];
-    while(validISODate(due)&&due<=end&&guard<240){dueDates.push(due);due=advanceDate(due,item.frequency||"monthly",item.billingDay);guard++;}
+    const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));let due=item.nextDate||end,guard=0;const dueDates=[];
+    while(validISODate(due)&&due<=end&&guard<240){dueDates.push(due);due=advanceDate(due,item.frequency||"monthly",billingDay);guard++;}
     if(!dueDates.length){setNotice("No subscription payment is due yet");setTimeout(()=>setNotice(""),2000);return;}
     const existing=data.entries.filter(e=>e.subscriptionId===id&&e.scheduledDate);
     const already=new Set(existing.map(e=>e.scheduledDate));
     const missing=dueDates.filter(date=>!already.has(date));
-    if(!missing.length){save({...data,subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due}:x)});setNotice("These subscription dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2600);return;}
+    if(!missing.length){save({...data,subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due,billingDay}:x)});setNotice("These subscription dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2600);return;}
     const entries=missing.map((date,index)=>({id:crypto.randomUUID(),title:item.name,amount:Number(item.amount),type:"expense",category:item.category||"Subscriptions",account:item.account||"card",date,note:"Subscription payment",subscriptionId:id,scheduledDate:date,createdAt:Date.now()+index}));
-    save({...data,entries:[...entries,...data.entries],subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due}:x)});
+    save({...data,entries:[...entries,...data.entries],subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due,billingDay}:x)});
     setNotice(missing.length===1?"Subscription payment recorded":"Recorded "+missing.length+" missed subscription payments");setTimeout(()=>setNotice(""),2600);
   };
   const toggleSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).map(item=>item.id===id?{...item,active:item.active===false}:item)});
   const deleteSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).filter(item=>item.id!==id)});
   const advanceDate = (date,frequency,anchorDay) => advanceCalendarDate(date,frequency,anchorDay);
-  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const entries=[],end=today(); let next=item.nextDate,guard=0; while(validISODate(next)&&next<=end&&guard<240){entries.push({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date:next,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:next,createdAt:Date.now()+guard});next=advanceDate(next,item.frequency,item.billingDay);guard++;} if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const existing=new Set(data.entries.filter(e=>e.recurringId===id&&e.scheduledDate).map(e=>e.scheduledDate));const unique=entries.filter(e=>!existing.has(e.scheduledDate));save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next}:r)});setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
+  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const entries=[],end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10)); let next=item.nextDate,guard=0; while(validISODate(next)&&next<=end&&guard<240){entries.push({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date:next,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:next,createdAt:Date.now()+guard});next=advanceDate(next,item.frequency,billingDay);guard++;} if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const existing=new Set(data.entries.filter(e=>e.recurringId===id&&e.scheduledDate).map(e=>e.scheduledDate));const unique=entries.filter(e=>!existing.has(e.scheduledDate));save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next,billingDay}:r)});setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
   const deleteRecurring = id => save({...data,recurring:(data.recurring||[]).filter(r=>r.id!==id)});
   const addNetWorthItem = e => { e.preventDefault(); const name=netWorthForm.name.trim(),amount=Number(netWorthForm.amount),type=netWorthForm.type==="liability"?"liabilities":"assets"; if(!name||!Number.isFinite(amount)||amount<0)return; save({...data,[type]:[...(data[type]||[]),{id:crypto.randomUUID(),name,amount}]}); setNetWorthForm({...netWorthForm,name:"",amount:""}); setNotice(type==="assets"?"Asset added":"Debt added"); setTimeout(()=>setNotice(""),2000); };
   const updateNetWorthItem = (type,id,amount) => { const value=Number(amount); if(!Number.isFinite(value)||value<0)return; save({...data,[type]:(data[type]||[]).map(item=>item.id===id?{...item,amount:value}:item)}); };
@@ -389,7 +389,7 @@ export default function App() {
   const dueSoonSchedules = upcomingSchedules.filter(item=>item.days>=0&&item.days<=7);
   const upcomingTotal = dueSoonSchedules.reduce((sum,item)=>sum+Number(item.amount||0),0);
   const forecastEnd = (()=>{const d=new Date(today()+"T12:00:00");d.setDate(d.getDate()+30);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
-  const forecastItems = upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<=forecastEnd&&guard<40){if(date>=today())rows.push({...item,forecastDate:date});date=advanceDate(date,item.frequency||"monthly",item.billingDay);guard++;}return rows;});
+  const forecastItems = upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<=forecastEnd&&guard<40){if(date>=today())rows.push({...item,forecastDate:date});date=advanceDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}return rows;});
   const forecastIncome = forecastItems.filter(item=>item.type==="income").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const forecastExpenses = forecastItems.filter(item=>item.type==="expense").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const forecastNet = forecastIncome-forecastExpenses;
