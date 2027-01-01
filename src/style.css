@@ -1344,3 +1344,42 @@ label{line-height:1.4}
 .history-snapshot-row label small{flex-basis:100%;margin-left:27px}
 .theme-dark .history-snapshot-row{border-color:#34443a}
 @media(max-width:600px){.phase8-form{grid-template-columns:1fr}.phase8-form button{width:100%}.history-snapshot-row{gap:7px;flex-wrap:wrap}}
+
+
+/* Expandable goal planning panels */
+.goal-projection,
+.goal-scenario{
+  display:block;
+}
+.goal-projection>summary,
+.goal-scenario>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  cursor:pointer;
+  list-style:none;
+  font-weight:700;
+  font-size:.9rem;
+  color:var(--text);
+}
+.goal-projection>summary::-webkit-details-marker,
+.goal-scenario>summary::-webkit-details-marker{display:none}
+.goal-projection>summary::after,
+.goal-scenario>summary::after{content:"＋";color:var(--muted);font-size:1.1rem}
+.goal-projection[open]>summary::after,
+.goal-scenario[open]>summary::after{content:"−"}
+.goal-projection-content{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(150px,220px) auto;
+  align-items:end;
+  gap:12px;
+  padding-top:12px;
+}
+.goal-scenario-content{padding-top:12px}
+.goal-scenario-content>.goal-scenario-heading{display:none}
+@media(max-width:600px){
+  .goal-projection-content{grid-template-columns:1fr 1fr}
+  .goal-projection-content>div:first-child{grid-column:1/-1}
+  .goal-projection-content>button{min-height:42px}
+}
