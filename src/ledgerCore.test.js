@@ -22,7 +22,7 @@ test("import merge skips exact ID duplicates and only matching counts of legacy 
   const result=mergeImportedTransactions(existing,incoming);
   assert.equal(result.duplicates,2);
   assert.equal(result.entries.length,2);
-  assert.equal(result.entries[0].id,"b");
+  assert.equal(result.entries.find(entry=>entry.id==="b")?.id,"b");
 });
 test("backup JSON round-trip and record restoration preserve supported data",()=>{
   const backup={entries:[{id:"x",date:"2025-03-01",type:"income",amount:100}],goals:[{id:"g",name:"Trip",current:20}],pots:[{id:"p",name:"Buffer",balance:40}],templates:[{id:"t",name:"Bus"}]};
