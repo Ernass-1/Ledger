@@ -507,3 +507,8 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   .settings-page-heading{padding-right:2px}
   .local-pill{font-size:10px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 }
+
+
+/* Accessibility contrast refinements */
+.local-pill,.eyebrow,.subhead{color:#526257}
+.theme-dark .local-pill,.theme-dark .eyebrow,.theme-dark .subhead{color:#b4c8b8}
