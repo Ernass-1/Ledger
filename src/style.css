@@ -20,3 +20,61 @@
 .chart-note{font-size:10px;color:#9aa29b;margin:12px 0 0}
 .chart-empty{padding:42px 10px;text-align:center;color:#929b93;font-size:11px}
 @media(max-width:760px){.history-panel{padding:18px 14px}}
+
+/* Mobile-first layout refinements */
+@media(max-width:760px){
+  body{background:#f5f4f0}
+  .main{margin:0;width:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .topbar{position:sticky;top:0;z-index:6;height:58px;padding:0 16px;background:#f8f7f3f2;backdrop-filter:blur(14px)}
+  .content{width:100%;max-width:560px;margin:0 auto;padding:24px 15px 20px}
+  .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:15px;margin-bottom:20px}
+  .page-heading h1{font-size:27px;line-height:1.15}
+  .page-heading .primary{width:100%;min-height:46px;margin:0;font-size:13px}
+  .balance-card{border-radius:16px;padding:22px 19px;margin-bottom:12px;min-height:154px}
+  .balance-amount{font-size:clamp(29px,8vw,38px);overflow-wrap:anywhere}
+  .stats-grid{gap:10px;margin-bottom:16px}
+  .stat-card{border-radius:13px;padding:15px 13px;min-width:0}
+  .stat-card strong{font-size:clamp(15px,4.4vw,20px);overflow-wrap:anywhere}
+  .history-panel,.monthly-panel,.transactions-section{border-radius:14px;padding:18px 15px;margin-bottom:14px}
+  .history-panel .section-head{align-items:flex-start;gap:10px}
+  .history-panel .section-head h2,.monthly-panel .section-head h2{font-size:15px}
+  .history-panel .section-head p{line-height:1.5;max-width:220px}
+  .history-change{font-size:12px}
+  .history-chart{margin-top:16px;min-height:150px}
+  .history-chart svg{width:100%;height:auto;min-height:150px}
+  .chart-line{stroke-width:3.5}
+  .chart-point{r:4}
+  .history-labels{font-size:9px}
+  .chart-note{line-height:1.5}
+  .month-bars{gap:8px;margin:14px 0}
+  .month-bars>div{padding:11px 9px;min-width:0}
+  .month-bars strong{font-size:13px;overflow-wrap:anywhere}
+  .transactions-section{padding:18px 13px}
+  .toolbar{gap:7px;margin:16px 0 4px}
+  .searchbox{min-width:0}
+  .toolbar select{height:40px}
+  .transaction{gap:9px;padding:13px 0}
+  .transaction-icon{width:34px;height:34px}
+  .transaction-info strong{font-size:12px}
+  .transaction-info span{max-width:42vw}
+  .transaction-amount{font-size:11px}
+  .delete-btn{opacity:1;min-width:30px;min-height:34px}
+  .mobile-nav{height:calc(66px + env(safe-area-inset-bottom));padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(16px);box-shadow:0 -6px 24px #1c2b2010}
+  .mobile-nav button{flex:1;min-width:0;min-height:48px;font-size:10px}
+  .settings-card{border-radius:13px;margin:12px 0;padding:17px 15px}
+  .budget-settings{grid-template-columns:1fr 1fr;gap:0 10px}
+  .budget-settings label{min-width:0}
+  .setting-actions{flex-direction:column}
+  .setting-actions>*{justify-content:center;min-height:42px}
+  .modal-backdrop{align-items:end;padding:0}
+  .modal{width:100%;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom));left:12px;right:12px}
+  footer{padding:20px 0 0}
+}
+@media(max-width:380px){
+  .content{padding-left:12px;padding-right:12px}
+  .budget-settings{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat-card strong{font-size:15px}
+  .balance-foot{font-size:10px}
+}
