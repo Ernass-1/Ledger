@@ -94,10 +94,10 @@ test.describe("Ledger feature workflows", () => {
     await page.locator("form.goal-create").getByLabel("Amount").fill("45");
     await page.locator("form.goal-create").getByRole("button", { name: "Income" }).click();
     await page.locator("form.goal-create").getByLabel("Next date").fill(today());
-    await page.locator("form.goal-create").getByRole("button", { name: "Create schedule" }).click();
+    await page.locator("form.goal-create").getByRole("button", { name: "Save schedule" }).click();
     await expect(page.getByText("E2E recurring income", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Record due transactions" }).click();
-    await expect(page.getByText(/Recurring transaction recorded|Recorded/)).toBeVisible();
+    await expect(page.getByText(/transaction.*recorded/i)).toBeVisible();
 
     await goTo(page, "Subscriptions");
     await page.locator("summary").filter({ hasText: "Add subscription" }).click();
