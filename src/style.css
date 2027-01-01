@@ -1268,3 +1268,18 @@ label{line-height:1.4}
 .theme-dark button:focus-visible,.theme-dark input:focus-visible,.theme-dark select:focus-visible,.theme-dark textarea:focus-visible{
   outline-color:#a1d0aa;
 }
+
+
+/* Anchor the More menu to the right-hand navigation control */
+.mobile-more-menu{
+  left:auto;
+  right:12px;
+  width:min(270px,calc(100vw - 24px));
+}
+@media(max-width:390px){
+  .mobile-more-menu{
+    left:auto;
+    right:10px;
+    width:min(230px,calc(100vw - 20px));
+  }
+}
