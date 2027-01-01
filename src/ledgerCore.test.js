@@ -24,6 +24,16 @@ test("import merge skips exact ID duplicates and only matching counts of legacy 
   assert.equal(result.entries.length,2);
   assert.equal(result.entries.find(entry=>entry.id==="b")?.id,"b");
 });
+test("validates nested financial records and rejects invalid amounts and dates",()=>{
+  const base={entries:[{date:"2025-03-01",type:"expense",amount:12.5}],goals:[{id:"g",name:"Trip",target:500,current:25,deadline:"2025-12-01",plannedMonthly:20}],pots:[{id:"p",name:"Buffer",target:200,balance:50,history:[{id:"h",type:"add",amount:50,date:"2025-03-01"}]}],recurring:[{id:"r",title:"Rent",amount:700,type:"expense",frequency:"monthly",nextDate:"2025-04-01",account:"card",active:true}],subscriptions:[{id:"s",name:"Music",amount:10,frequency:"monthly",nextDate:"2025-04-02",account:"card",active:true}],assets:[{id:"a",name:"Laptop",amount:300}],liabilities:[{id:"l",name:"Loan",amount:100}],peopleBalances:[{id:"b",person:"Alex",amount:20,remaining:10,direction:"owed",status:"open",dueDate:"2025-04-01"}],templates:[{id:"t",name:"Bus ticket",title:"Bus",amount:2,type:"expense"}]};
+  assert.equal(validateLedgerBackup(base).valid,true);
+  assert.equal(validateLedgerBackup({...base,goals:[{...base.goals[0],target:"NaN"}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,pots:[{...base.pots[0],balance:-1}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,recurring:[{...base.recurring[0],nextDate:"2025-02-30"}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,subscriptions:[{...base.subscriptions[0],amount:Infinity}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,assets:[{...base.assets[0],amount:"not-a-number"}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,peopleBalances:[{...base.peopleBalances[0],direction:"unknown"}]}).valid,false);
+});
 test("backup JSON round-trip and record restoration preserve supported data",()=>{
   const backup={entries:[{id:"x",date:"2025-03-01",type:"income",amount:100}],goals:[{id:"g",name:"Trip",current:20}],pots:[{id:"p",name:"Buffer",balance:40}],templates:[{id:"t",name:"Bus"}]};
   const restored=JSON.parse(JSON.stringify(backup));
