@@ -512,3 +512,36 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 /* Accessibility contrast refinements */
 .local-pill,.eyebrow,.subhead{color:#526257}
 .theme-dark .local-pill,.theme-dark .eyebrow,.theme-dark .subhead{color:#b4c8b8}
+
+
+/* WCAG contrast: strengthen secondary text and financial status colours */
+.stat-head span,
+.history-panel .section-head p,
+.section-head p,
+.day-label,
+.transaction-info > span,
+.calendar-month-summary span,
+.chart-choices button,
+.monthly-panel p,
+.forecast-note,
+.transaction-meta,
+small {
+  color: #475569;
+}
+.trend-up { color: #17633a; }
+.trend-down { color: #a12c2c; }
+.theme-dark .stat-head span,
+.theme-dark .history-panel .section-head p,
+.theme-dark .section-head p,
+.theme-dark .day-label,
+.theme-dark .transaction-info > span,
+.theme-dark .calendar-month-summary span,
+.theme-dark .chart-choices button,
+.theme-dark .monthly-panel p,
+.theme-dark .forecast-note,
+.theme-dark .transaction-meta,
+.theme-dark small {
+  color: #c1cbd6;
+}
+.theme-dark .trend-up { color: #86d9a1; }
+.theme-dark .trend-down { color: #ff9a9a; }
