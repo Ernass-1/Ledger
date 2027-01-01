@@ -603,3 +603,7 @@ button[type="button"] > span {
 .theme-dark button[type="button"] > span {
   color: #e2e8f0 !important;
 }
+
+/* Calendar weekday labels need readable contrast in both themes */
+.calendar-weekday{color:#334155!important}
+.theme-dark .calendar-weekday{color:#e2e8f0!important}
