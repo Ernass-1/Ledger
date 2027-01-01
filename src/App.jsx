@@ -46,21 +46,17 @@ export default function App() {
   const [contribution,setContribution] = useState({});
   const [saveState,setSaveState] = useState("saved");
   const save = next => {
-    try {
-      const currentRaw=localStorage.getItem(KEY);
-      if(currentRaw && currentRaw!==JSON.stringify(next)){
-        const day=today();
-        const backups=readAutoBackups();
+    const currentRaw=localStorage.getItem(KEY);
+    if(currentRaw && currentRaw!==JSON.stringify(next)){
+      try {
+        const day=today(),backups=readAutoBackups();
         const snapshot={id:day,data:JSON.parse(currentRaw),createdAt:new Date().toISOString()};
-        const updated=backups.filter(b=>b.id!==day);
-        updated.unshift(snapshot);
-        const trimmed=updated.slice(0,5);
-        localStorage.setItem(BACKUP_KEY,JSON.stringify(trimmed));
-        setAutoBackups(trimmed);
-      }
-      localStorage.setItem(KEY,JSON.stringify(next));
-      setData(next);setSaveState("saved");
-    } catch { setSaveState("error");setNotice("Could not save or create backup: device storage may be full"); }
+        const trimmed=[snapshot,...backups.filter(b=>b.id!==day)].slice(0,5);
+        localStorage.setItem(BACKUP_KEY,JSON.stringify(trimmed));setAutoBackups(trimmed);
+      } catch { setNotice("Automatic backup could not be updated; your main data will still be saved."); }
+    }
+    try { localStorage.setItem(KEY,JSON.stringify(next));setData(next);setSaveState("saved"); }
+    catch { setSaveState("error");setNotice("Could not save: device storage may be full"); }
   };
   const createAutoBackup = () => {
     try {
