@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Cloud, CloudUpload, RefreshCw, LogOut, Check, AlertCircle } from "lucide-react";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Publishable keys are intended for browser clients; row-level security protects user data.
+const url = import.meta.env.VITE_SUPABASE_URL || "https://vknfzovucjburprkxdds.supabase.co";
+const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_6jUmn4jV8-GcsCQpavRTzg_NInsU--V";
 const client = url && anonKey ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 
 export default function CloudBackups({ data, onRestore }) {
