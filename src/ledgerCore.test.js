@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -67,4 +67,25 @@ test("validates historical snapshots, reminders and planned cashflow records",()
   assert.equal(validateLedgerBackup({...base,netWorthSnapshots:[{date:"2027-02-30",value:1500}]}).valid,false);
   assert.equal(validateLedgerBackup({...base,reminders:[{title:"Bad date",date:"2027-02-30"}]}).valid,false);
   assert.equal(validateLedgerBackup({...base,plannedCashflow:[{title:"Income",date:"2027-01-15",type:"transfer",amount:50}]}).valid,false);
+});
+
+test("explicit account classification takes precedence over conflicting legacy labels",()=>{
+  const result=calculateFinancialSummary([
+    {type:"income",amount:100,account:"cash",category:"Card",title:"Opening card balance"},
+    {type:"expense",amount:25,account:"card",category:"Cash",title:"Opening cash balance"},
+    {type:"income",amount:40,category:"Cash"},
+    {type:"expense",amount:10,category:"Card"}
+  ]);
+  assert.equal(result.cardBalance,-35);
+  assert.equal(result.cashBalance,140);
+});
+
+test("recurring legacy duplicates match only an exact scheduled occurrence",()=>{
+  const schedule={title:"Monthly rent",amount:700,type:"expense",category:"Home",account:"card",note:"Recurring transaction"};
+  const legacy={date:"2027-01-01",type:"expense",amount:700,title:"Monthly rent",category:"Home",account:"card",note:"Recurring transaction"};
+  assert.equal(isRecurringOccurrenceRecorded([legacy],schedule,"2027-01-01","r1"),true);
+  assert.equal(isRecurringOccurrenceRecorded([{...legacy,date:"2027-01-02"}],schedule,"2027-01-01","r1"),false);
+  assert.equal(isRecurringOccurrenceRecorded([{...legacy,amount:701}],schedule,"2027-01-01","r1"),false);
+  assert.equal(isRecurringOccurrenceRecorded([{...legacy,recurringId:"other",scheduledDate:"2027-01-01"}],schedule,"2027-01-01","r1"),false);
+  assert.equal(isRecurringOccurrenceRecorded([{...legacy,recurringId:"r1",scheduledDate:"2027-01-01"}],schedule,"2027-01-01","r1"),true);
 });
