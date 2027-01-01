@@ -103,6 +103,7 @@ export const validateLedgerBackup = value => {
     netWorthSnapshots: item => validISODate(item.date) && Number.isFinite(Number(item.value)),
     reminders: item => typeof item.title === "string" && item.title.trim().length > 0 && validISODate(item.date) && (item.amount === null || item.amount === undefined || finiteAmount(item.amount, { min: 0.000001 })) && (item.done === undefined || typeof item.done === "boolean") && (item.note === undefined || typeof item.note === "string"),
     plannedCashflow: item => typeof item.title === "string" && item.title.trim().length > 0 && validISODate(item.date) && ["income", "expense"].includes(item.type) && finiteAmount(item.amount, { min: 0.000001 }),
+    cashflowScenarios: item => typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 70 && (item.items === undefined || (Array.isArray(item.items) && item.items.length <= 5000 && item.items.every(row => isRecord(row) && typeof row.title === "string" && row.title.trim().length > 0 && row.title.length <= 90 && validISODate(row.date) && ["income", "expense"].includes(row.type) && finiteAmount(row.amount, { min: 0.000001 })))),
     templates: item => (item.id === undefined || typeof item.id === "string") &&
       (item.name === undefined || typeof item.name === "string") && (item.title === undefined || typeof item.title === "string") &&
       (item.amount === undefined || finiteAmount(item.amount, { min: 0.000001 })) &&
