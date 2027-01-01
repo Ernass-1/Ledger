@@ -1383,3 +1383,22 @@ label{line-height:1.4}
   .goal-projection-content>div:first-child{grid-column:1/-1}
   .goal-projection-content>button{min-height:42px}
 }
+
+
+/* Payment reminders and what-if cash-flow scenarios */
+.scenario-picker{display:grid;gap:7px;max-width:420px;margin-top:16px;font-size:12px;font-weight:650;color:var(--text)}
+.scenario-picker select{width:100%;min-height:44px}
+.scenario-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px;margin-top:16px}
+.scenario-result{display:grid;align-content:start;gap:8px;min-width:0;padding:16px;border:1px solid var(--border,#e5e9e5);border-radius:11px;background:var(--surface,#fff)}
+.scenario-result>span{font-size:12px;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.scenario-result>strong{font-size:1.35rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scenario-result>small,.scenario-result>p{font-size:11px;color:var(--muted,#89928a);margin:0;line-height:1.45}
+.scenario-result>p{padding-top:7px;border-top:1px solid var(--border,#e5e9e5)}
+.theme-dark .scenario-result{background:#202d25;border-color:#35443a}
+.theme-dark .scenario-result>p{border-color:#35443a}
+.theme-dark .scenario-picker{color:#dce7de}
+@media(max-width:600px){
+  .scenario-comparison-grid{grid-template-columns:1fr}
+  .scenario-result{padding:14px}
+  .scenario-picker{max-width:none}
+}
