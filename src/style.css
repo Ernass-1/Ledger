@@ -126,3 +126,24 @@
 .insight-categories .budget-row{margin:15px 0}
 .insight-categories .budget-track i{background:#4776b8}
 @media(max-width:760px){.insights-summary,.monthly-panel{padding:18px 14px}.insight-categories .budget-row{margin:13px 0}}
+
+/* Savings goals */
+.goal-card{padding:17px 0;border-top:1px solid #edf0eb}
+.goal-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.goal-card-head h3{margin:0 0 5px;font-size:14px;color:#26382d}
+.goal-card-head span{font-size:10px;color:#879188}
+.goal-values{display:flex;align-items:baseline;gap:7px;margin:15px 0 9px}
+.goal-values strong{font-size:20px;color:#26382d}
+.goal-values span{font-size:11px;color:#879188}
+.goal-values b{margin-left:auto;font-size:12px;color:#477653}
+.goal-progress{height:9px;border-radius:20px;background:#edf0eb;overflow:hidden}
+.goal-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#397653,#77a783)}
+.goal-contribute{display:flex;gap:8px;margin-top:13px}
+.goal-contribute input{flex:1;min-width:0;border:1px solid #e4e9e2;border-radius:8px;padding:10px;font:inherit;font-size:12px}
+.goal-contribute .secondary{white-space:nowrap}
+.goal-complete{font-size:11px;color:#397653;font-weight:700;margin:11px 0 0}
+.goal-count{font-size:11px;color:#748078}
+.goal-create{margin-top:14px}
+.goal-create label{display:block;margin-top:14px}
+.goal-create .submit{width:100%;margin-top:18px}
+@media(max-width:760px){.goal-card{padding:15px 0}.goal-values strong{font-size:18px}.goal-contribute{flex-direction:column}.goal-contribute .secondary{min-height:40px}}
