@@ -56,3 +56,37 @@ export const calculateNetWorth = ({ cardBalance = 0, cashBalance = 0, assets = [
   const youOwe = open.filter(item => item.direction === "owe").reduce((sum, item) => sum + Number(item.remaining ?? item.amount), 0);
   return cardBalance + cashBalance + assetTotal + owedToYou - liabilityTotal - youOwe;
 };
+
+export const validateLedgerBackup = value => {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.entries)) return { valid: false, error: "Expected a Ledger backup containing a transactions array" };
+  const validTransaction = entry => entry && typeof entry === "object" && !Array.isArray(entry) && validISODate(entry.date) && ["income", "expense", "transfer"].includes(entry.type) && Number.isFinite(Number(entry.amount)) && Number(entry.amount) > 0 && (entry.title === undefined || typeof entry.title === "string") && (entry.category === undefined || typeof entry.category === "string") && (entry.note === undefined || typeof entry.note === "string") && (entry.tags === undefined || Array.isArray(entry.tags) && entry.tags.every(tag => typeof tag === "string"));
+  if (!value.entries.every(validTransaction)) return { valid: false, error: "One or more transactions have an invalid date, type, amount or field" };
+  for (const field of ["goals", "pots", "recurring", "assets", "liabilities", "peopleBalances", "subscriptions", "templates"]) {
+    if (value[field] !== undefined && (!Array.isArray(value[field]) || !value[field].every(item => item && typeof item === "object" && !Array.isArray(item)))) return { valid: false, error: field + " must be a list of records" };
+  }
+  if (value.budgets !== undefined && (!value.budgets || typeof value.budgets !== "object" || Array.isArray(value.budgets) || Object.values(value.budgets).some(amount => amount !== "" && (!Number.isFinite(Number(amount)) || Number(amount) < 0)))) return { valid: false, error: "Budget values must be non-negative numbers" };
+  if (value.categories !== undefined && (!value.categories || typeof value.categories !== "object" || Array.isArray(value.categories) || ["income", "expense"].some(type => value.categories[type] !== undefined && (!Array.isArray(value.categories[type]) || !value.categories[type].every(item => typeof item === "string"))))) return { valid: false, error: "Category lists are malformed" };
+  return { valid: true, error: "" };
+};
+const transactionFingerprint = entry => [entry.date, entry.type, String(entry.title || "").trim().toLowerCase(), Number(entry.amount).toFixed(2), String(entry.category || "").trim().toLowerCase(), String(entry.account || ""), String(entry.fromAccount || ""), String(entry.toAccount || ""), String(entry.note || "").trim()].join("|");
+export const mergeImportedTransactions = (existing, incoming) => {
+  const ids = new Set(existing.map(entry => entry.id).filter(Boolean));
+  const legacyCounts = new Map();
+  existing.filter(entry => !entry.id).forEach(entry => { const key = transactionFingerprint(entry); legacyCounts.set(key, (legacyCounts.get(key) || 0) + 1); });
+  const seen = new Set(); let duplicates = 0;
+  const entries = incoming.filter(entry => {
+    if (entry.id) {
+      if (ids.has(entry.id) || seen.has(entry.id)) { duplicates++; return false; }
+      seen.add(entry.id); return true;
+    }
+    const key = transactionFingerprint(entry), count = legacyCounts.get(key) || 0;
+    if (count > 0) { legacyCounts.set(key, count - 1); duplicates++; return false; }
+    legacyCounts.set(key, 0); return true;
+  });
+  return { entries, duplicates };
+};
+export const mergeRecordsById = (current, incoming) => {
+  const map = new Map((current || []).map(item => [item.id || JSON.stringify(item), item]));
+  (incoming || []).forEach(item => map.set(item.id || JSON.stringify(item), item));
+  return [...map.values()];
+};
