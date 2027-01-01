@@ -851,3 +851,38 @@ footer{padding:20px 0 0}
  .calendar-day{min-height:48px;border-radius:7px;font-size:11px}
  .calendar-day small{font-size:7px}
 }
+
+
+/* Six-month budget history */
+.budget-history-list{display:flex;flex-direction:column;gap:15px}
+.budget-history-category{padding:14px;border:1px solid #e9eee8;border-radius:12px;background:#fcfdfb}
+.budget-history-category-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.budget-history-category-head strong{font:700 13px Manrope;color:#35453a}
+.budget-history-category-head span{font-size:10px;color:#8a968c;text-align:right}
+.budget-history-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.budget-history-month{min-width:0}
+.budget-history-month-label{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.budget-history-month-label span{font-size:9px;color:#98a198}
+.budget-history-month-label strong{font-size:10px;color:#536258;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.budget-history-track{height:7px;border-radius:99px;background:#edf0eb;overflow:hidden}
+.budget-history-track i{display:block;height:100%;border-radius:99px;background:#83a98a}
+.budget-history-track i.near{background:#d0a45f}
+.budget-history-track i.over{background:#c87968}
+.budget-history-month small{display:block;margin-top:5px;font-size:9px;color:#8b968d}
+.budget-history-month small.budget-history-near{color:#a67a3f}
+.theme-dark .budget-history-category{background:#202d25;border-color:#35443a}
+.theme-dark .budget-history-category-head strong,.theme-dark .budget-history-month-label strong{color:#e0e9e1}
+.theme-dark .budget-history-category-head span,.theme-dark .budget-history-month-label span,.theme-dark .budget-history-month small{color:#aab8ac}
+.theme-dark .budget-history-track{background:#344238}
+.theme-dark .budget-history-track i{background:#719d79}
+.theme-dark .budget-history-track i.near{background:#c69a55}
+.theme-dark .budget-history-track i.over{background:#c47768}
+@media(max-width:600px){
+ .budget-history-category{padding:11px 9px}
+ .budget-history-category-head{align-items:flex-start;flex-direction:column;gap:4px}
+ .budget-history-category-head span{text-align:left}
+ .budget-history-months{gap:5px}
+ .budget-history-month-label strong{font-size:9px}
+ .budget-history-month small{font-size:8px}
+ .budget-history-track{height:6px}
+}
