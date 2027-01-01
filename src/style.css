@@ -543,3 +543,21 @@ footer{padding:20px 0 0}
 .theme-dark .forecast-stats>div{background:#29332d}
 .theme-dark .forecast-stats span,.theme-dark .forecast-note{color:#9aa99e}
 @media(max-width:600px){.forecast-stats{gap:7px}.forecast-stats>div{padding:10px 8px}.forecast-stats strong{font-size:12px}}
+
+
+/* Savings pots */
+.pot-row{padding:15px 0;border-bottom:1px solid #e8ebe6}
+.pot-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pot-head>div{display:grid;gap:5px;min-width:0}
+.pot-head strong{font-size:14px}
+.pot-head span{font-size:11px;color:#7e8b81}
+.pot-actions{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pot-actions input{width:105px;min-width:0;height:38px;padding:0 9px;border:1px solid #e3e8e1;border-radius:8px;background:#fff;color:#35443a;font:inherit;font-size:12px}
+.pot-actions button{min-height:38px;padding:0 11px;font-size:11px}
+.pot-actions button:disabled{opacity:.4;cursor:not-allowed}
+.pot-actions b{margin-left:auto;font-size:12px;color:#657269}
+.theme-dark .pot-row{border-color:#354139}
+.theme-dark .pot-head span{color:#9aa99e}
+.theme-dark .pot-actions input{background:#202923;border-color:#46564a;color:#e4ece5;color-scheme:dark}
+.theme-dark .pot-actions b{color:#a7b3aa}
+@media(max-width:600px){.pot-actions{display:grid;grid-template-columns:1fr 1fr}.pot-actions input{width:100%;grid-column:1/-1;min-height:42px}.pot-actions button{width:100%;min-height:42px}.pot-actions b{grid-column:1/-1;margin:0;text-align:right}}
