@@ -448,3 +448,62 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .toast{max-width:min(560px,calc(100vw - 30px));line-height:1.45}
 .chart-empty{padding:24px 12px;border:1px dashed var(--ui-border);border-radius:var(--ui-radius-md);text-align:center;line-height:1.5}
 @media(max-width:760px){.settings-page-heading{margin-bottom:18px}.modal .modal-actions,.modal .edit-modal-actions,.modal .delete-confirm-actions{display:grid;grid-template-columns:1fr}.modal .modal-actions>*,.modal .edit-modal-actions>*,.modal .delete-confirm-actions>*{width:100%}}
+
+
+/* Dark-mode coverage for secondary panels and detail rows across all tabs */
+.theme-dark .budget-history-panel,
+.theme-dark .category-comparison-panel,
+.theme-dark .smart-insights-panel,
+.theme-dark .spending-trends-panel,
+.theme-dark .yearly-recap-panel,
+.theme-dark .net-worth-panel,
+.theme-dark .people-balances-panel,
+.theme-dark .forecast-panel,
+.theme-dark .month-end-forecast,
+.theme-dark .backup-history,
+.theme-dark .data-management-stats,
+.theme-dark .pot-row,
+.theme-dark .people-item,
+.theme-dark .upcoming-item{
+  background:var(--ui-surface);
+  color:var(--ui-text);
+  border-color:var(--ui-border);
+}
+.theme-dark .pot-row strong,
+.theme-dark .people-item strong,
+.theme-dark .upcoming-item strong,
+.theme-dark .net-worth-row strong,
+.theme-dark .category-compare-row strong,
+.theme-dark .budget-history-category strong,
+.theme-dark .recap-category-row strong{
+  color:var(--ui-text);
+}
+.theme-dark .pot-row small,
+.theme-dark .people-item small,
+.theme-dark .upcoming-item small,
+.theme-dark .net-worth-row span,
+.theme-dark .category-compare-row span,
+.theme-dark .budget-history-month-label,
+.theme-dark .recap-category-row span{
+  color:var(--ui-muted);
+}
+.theme-dark .calendar-scheduled-entry,
+.theme-dark .calendar-entry,
+.theme-dark .people-update,
+.theme-dark .people-summary>div,
+.theme-dark .forecast-stats>div,
+.theme-dark .data-management-stats>div,
+.theme-dark .upcoming-stats>div{
+  background:var(--ui-surface-soft);
+  border-color:var(--ui-border);
+}
+.theme-dark .expense-bar,.theme-dark .income-bar{opacity:.9}
+.theme-dark .budget-history-track,.theme-dark .budget-track,.theme-dark .goal-progress{background:#3b473e}
+.theme-dark .chart-tooltip{background:#202923;color:var(--ui-text);border-color:var(--ui-border)}
+.theme-dark .toast-error{background:#6b342d;color:#fff}
+.toast-error{background:#8c4136;color:#fff}
+@media(max-width:760px){
+  .sidebar-nav{display:none}
+  .settings-page-heading{padding-right:2px}
+  .local-pill{font-size:10px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+}
