@@ -115,15 +115,23 @@ export default function App() {
   const addContribution = (id,amount) => { const value=Number(amount);if(!(value>0))return;save({...data,goals:(data.goals||[]).map(g=>g.id===id?{...g,current:Number(g.current||0)+value}:g)});setContribution({...contribution,[id]:""});setNotice("Goal progress updated");setTimeout(()=>setNotice(""),2200); };
   const deleteGoal = id => { const goal=(data.goals||[]).find(g=>g.id===id); if(goal)setConfirmDialog({type:"goal",id,name:goal.name}); };
   const confirmSensitiveAction = () => { if(!confirmDialog)return; if(confirmDialog.type==="goal"){save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});setNotice("Savings goal deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){save({...data,entries:[]});setNotice("All transactions cleared");} else return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
-  const exportData = () => { const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(a.href); };
+  const exportData = () => { const backup={...data,backupVersion:2,exportedAt:new Date().toISOString(),app:"Ledger"}; const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(a.href); };
   const importData = async file => {
     try {
       if (file.name.toLowerCase().endsWith(".json")) {
         const x=JSON.parse(await file.text());
-        if(!Array.isArray(x.entries)) throw Error("Invalid backup");
-        if(!confirm("Import this Ledger backup and replace the data currently in this browser?")) return;
-        save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:x.entries,budgets:x.budgets||data.budgets||{},goals:Array.isArray(x.goals)?x.goals:[],recurring:Array.isArray(x.recurring)?x.recurring:[],categories:x.categories&&typeof x.categories==="object"?x.categories:{income:[],expense:[]}});
-        setNotice("Ledger backup imported");
+        if(!Array.isArray(x.entries) || !x.entries.every(e=>e&&typeof e==="object"&&typeof e.date==="string"&&Number.isFinite(Number(e.amount))&&["income","expense","transfer"].includes(e.type))) throw Error("Invalid backup: transaction data is missing or malformed");
+        const fingerprint = e => [e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||"")].join("|");
+        const existingIds=new Set(data.entries.map(e=>e.id).filter(Boolean));
+        const existingFingerprints=new Set(data.entries.map(fingerprint));
+        const unique=x.entries.filter(e=>!(e.id&&existingIds.has(e.id))&&!existingFingerprints.has(fingerprint(e)));
+        const duplicateCount=x.entries.length-unique.length;
+        const summary="Backup contains "+x.entries.length+" transactions. "+unique.length+" are new and "+duplicateCount+" already exist.\n\nImport only new transactions and merge settings/goals? Choose Cancel to leave everything unchanged.";
+        if(!confirm(summary)) return;
+        const mergeById=(current,incoming)=>{const map=new Map((current||[]).map(v=>[v.id||JSON.stringify(v),v]));(incoming||[]).forEach(v=>map.set(v.id||JSON.stringify(v),v));return [...map.values()];};
+        const cats=x.categories&&typeof x.categories==="object"?x.categories:{};
+        save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:[...unique,...data.entries],budgets:{...(data.budgets||{}),...(x.budgets||{})},goals:mergeById(data.goals,x.goals),recurring:mergeById(data.recurring,x.recurring),categories:{income:[...new Set([...(data.categories?.income||[]),...(cats.income||[])])],expense:[...new Set([...(data.categories?.expense||[]),...(cats.expense||[])])] }});
+        setNotice("Backup merged: "+unique.length+" new, "+duplicateCount+" duplicates skipped");
       } else {
         const bytes = await file.arrayBuffer();
         const book = XLSX.read(bytes,{type:"array",cellDates:true});
@@ -140,9 +148,14 @@ export default function App() {
             return {id:"ledger-import-"+date+"-"+index,date,type,category:String(row[col("category")]||"Other"),title:String(row[col("description")]||"Imported transaction"),amount:Number(row[col("amount")]),account:String(row[col("account")]||"card").toLowerCase(),fromAccount:String(row[col("from account")]||"").toLowerCase(),toAccount:String(row[col("to account")]||"").toLowerCase(),note:"Imported from Ledger spreadsheet",createdAt:Date.now()+index};
           }).filter(e=>["income","expense","transfer"].includes(e.type)&&Number.isFinite(e.amount));
           if(!imported.length) throw Error("No usable Ledger transaction rows found");
-          if(!confirm("Found "+imported.length+" Ledger transactions in "+file.name+". OK adds them to your current data; Cancel leaves existing data unchanged.")) return;
-          save({...data,entries:[...imported,...data.entries]});
-          setNotice("Imported "+imported.length+" Ledger transactions");
+          const fingerprint = e => [e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||"")].join("|");
+          const knownIds=new Set(data.entries.map(e=>e.id).filter(Boolean));
+          const knownFingerprints=new Set(data.entries.map(fingerprint));
+          const unique=imported.filter(e=>!(e.id&&knownIds.has(e.id))&&!knownFingerprints.has(fingerprint(e)));
+          const skipped=imported.length-unique.length;
+          if(!confirm("Found "+imported.length+" transactions. "+unique.length+" are new; "+skipped+" duplicates will be skipped. Add only new transactions?")) return;
+          save({...data,entries:[...unique,...data.entries]});
+          setNotice("Spreadsheet import: "+unique.length+" added, "+skipped+" duplicates skipped");
           setTimeout(()=>setNotice(""),3200);
           return;
         }
