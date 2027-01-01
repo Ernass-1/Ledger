@@ -886,3 +886,30 @@ footer{padding:20px 0 0}
  .budget-history-month small{font-size:8px}
  .budget-history-track{height:6px}
 }
+
+
+/* Savings pot and goal activity history */
+.savings-history{margin-top:12px;border-top:1px solid #edf0eb;padding-top:10px}
+.savings-history>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;color:#526357;font-size:11px;font-weight:700;min-height:34px}
+.savings-history>summary::-webkit-details-marker{display:none}
+.savings-history>summary:after{content:"＋";font-size:16px;color:#829184}
+.savings-history[open]>summary:after{content:"−"}
+.savings-history>summary span{margin-left:auto;margin-right:8px;color:#98a198;font-size:10px;font-weight:500}
+.savings-history-list{display:grid;gap:0}
+.savings-history-item{display:flex;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #f0f2ef;min-width:0}
+.savings-history-icon{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:50%}
+.savings-history-icon.deposit{background:#e8f2e9;color:#477653}
+.savings-history-icon.withdrawal{background:#f7ece8;color:#ad735e}
+.savings-history-item>div{display:grid;gap:3px;min-width:0}
+.savings-history-item strong{font-size:11px;color:#435247}
+.savings-history-item small{font-size:9px;color:#929c93}
+.savings-history-item>b{margin-left:auto;font-size:11px;white-space:nowrap}
+.savings-history-item .positive{color:#4d8058}.savings-history-item .negative{color:#b16f5e}
+.savings-history-empty{margin:7px 0 2px;color:#929c93;font-size:10px;line-height:1.5}
+.theme-dark .savings-history{border-top-color:#35443a}
+.theme-dark .savings-history>summary,.theme-dark .savings-history-item strong{color:#d5e0d7}
+.theme-dark .savings-history>summary span,.theme-dark .savings-history-item small,.theme-dark .savings-history-empty{color:#9aa99e}
+.theme-dark .savings-history-item{border-top-color:#344238}
+.theme-dark .savings-history-icon.deposit{background:#294533;color:#b9d8bf}
+.theme-dark .savings-history-icon.withdrawal{background:#49332e;color:#e0b0a2}
+@media(max-width:600px){.savings-history-item{padding:10px 1px}.savings-history-item>b{font-size:10px}}
