@@ -212,3 +212,8 @@ footer{padding:20px 0 0}
   .delete-confirm-modal { width: 100%; max-width: none; }
   .delete-confirm-actions { flex-direction: column-reverse; }
 }
+
+/* Stronger confirmation for destructive settings actions */
+.confirm-phrase-label { display: grid; gap: 9px; margin: 0 0 20px; font-size: 13px; font-weight: 600; }
+.confirm-phrase-label input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--border, #ddd); border-radius: 12px; background: var(--surface, #fff); color: var(--text, #222); font: inherit; font-size: 16px; }
+.delete-confirm-actions .danger:disabled { opacity: .42; cursor: not-allowed; }
