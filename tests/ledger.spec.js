@@ -115,3 +115,39 @@ test("sequential edits stay synchronized across two open tabs", async ({ page, c
   await expect(page.getByText("Created in second tab", { exact: true })).toBeVisible();
   await second.close();
 });
+
+
+test("desktop navigation exposes the current page consistently", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  for (const name of ["Transactions", "Calendar", "Upcoming", "Insights", "Goals", "Recurring", "Subscriptions", "Reminders", "Planning", "Settings", "Overview"]) {
+    const button = navigation.getByRole("button", { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("mobile More navigation and dark theme remain usable across every screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("Appearance", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator(".shell")).toHaveClass(/theme-dark/);
+  const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
+  const secondary = ["Upcoming", "Recurring", "Subscriptions", "Reminders", "Planning", "Settings"];
+  for (const name of [...primary, ...secondary]) {
+    if (primary.includes(name)) {
+      await page.getByRole("button", { name, exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: "More" }).click();
+      await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name, exact: true }).click();
+    }
+    await expect(page.locator(".shell")).toHaveClass(/theme-dark/);
+    await expect(page.locator(".content h1").first()).toBeVisible();
+    const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+    expect(dimensions.scroll, name + " should not cause horizontal page overflow").toBeLessThanOrEqual(dimensions.width + 1);
+  }
+});
