@@ -281,6 +281,11 @@ export default function App() {
   const updatePeopleRemaining = (id,value) => { const remaining=Number(value); if(!Number.isFinite(remaining)||remaining<0)return; save({...data,peopleBalances:(data.peopleBalances||[]).map(item=>item.id===id?{...item,remaining,status:remaining===0?"settled":"open",settledAt:remaining===0?new Date().toISOString():""}:item)}); };
   const settlePeopleBalance = id => updatePeopleRemaining(id,0);
   const deletePeopleBalance = id => save({...data,peopleBalances:(data.peopleBalances||[]).filter(item=>item.id!==id)});
+  const netWorthAssets = (data.assets||[]).reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const netWorthDebts = (data.liabilities||[]).reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const peopleOpen = (data.peopleBalances||[]).filter(item=>item.status!=="settled"&&Number(item.remaining??item.amount)>0);
+  const peopleOwedToMe = peopleOpen.filter(item=>item.direction==="owed").reduce((sum,item)=>sum+Number(item.remaining??item.amount),0);
+  const peopleIOwe = peopleOpen.filter(item=>item.direction==="owe").reduce((sum,item)=>sum+Number(item.remaining??item.amount),0);
   const netWorthTotal = calculateNetWorth({cardBalance,cashBalance,assets:data.assets||[],liabilities:data.liabilities||[],peopleBalances:data.peopleBalances||[]});
   const createPot = e => { e.preventDefault(); const target=Number(potForm.target); if(!potForm.name.trim()||!(target>0))return; save({...data,pots:[...(data.pots||[]),{id:crypto.randomUUID(),name:potForm.name.trim(),target,balance:0,createdAt:new Date().toISOString()}]});setPotForm({name:"",target:""});setNotice("Savings pot created");setTimeout(()=>setNotice(""),2200); };
   const editPot = pot => { const name=window.prompt("Savings pot name",pot.name);if(name===null)return;const targetText=window.prompt("Target amount",String(pot.target));if(targetText===null)return;const target=Number(targetText);if(!name.trim()||!(target>0)){setNotice("Enter a name and a target above zero");return;}save({...data,pots:(data.pots||[]).map(p=>p.id===pot.id?{...p,name:name.trim(),target}:p)});setNotice("Savings pot updated");setTimeout(()=>setNotice(""),2200); };
