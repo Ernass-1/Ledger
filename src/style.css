@@ -412,3 +412,23 @@ footer{padding:20px 0 0}
 
 .backup-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.backup-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px}.backup-actions .danger{color:#a34848;border-color:#e7caca}.theme-dark .backup-actions .danger{color:#e6a3a3;border-color:#674343}
 @media(max-width:420px){.backup-row{align-items:flex-start;flex-direction:column}.backup-actions{width:100%;justify-content:flex-start}.backup-actions button{flex:1}}
+
+
+/* Upcoming payments and scheduled income */
+.upcoming-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.upcoming-stats>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:10px;background:#f5f7f3}
+.upcoming-stats strong{font:700 19px Manrope;color:#315b40}
+.upcoming-stats span{font-size:10px;color:#879188}
+.upcoming-item .goal-card-head{align-items:center}
+.upcoming-item .goal-card-head>strong{font:700 14px Manrope;white-space:nowrap}
+.upcoming-detail{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.upcoming-detail span{font-size:11px;color:#7e8b81}
+.upcoming-detail span.overdue{color:#b45f50;font-weight:700}
+.upcoming-detail span.due-today{color:#b27a39;font-weight:700}
+.upcoming-detail button{min-height:38px;padding:0 14px;font-size:11px}
+.theme-dark .upcoming-stats>div{background:#29332d}
+.theme-dark .upcoming-stats strong{color:#c7dec9}
+.theme-dark .upcoming-stats span,.theme-dark .upcoming-detail span{color:#9aa99e}
+.theme-dark .upcoming-detail span.overdue{color:#e49a8c}
+.theme-dark .upcoming-detail span.due-today{color:#e1b66f}
+@media(max-width:760px){.upcoming-stats{gap:7px}.upcoming-stats>div{padding:10px 8px}.upcoming-stats strong{font-size:17px}.upcoming-detail{align-items:stretch}.upcoming-detail button{min-height:42px}}
