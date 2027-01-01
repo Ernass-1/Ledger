@@ -592,3 +592,42 @@ footer{padding:20px 0 0}
 .transaction-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .transaction-tags span{display:inline-flex;align-items:center;padding:3px 7px;border-radius:20px;background:#edf3ed;color:#55725c;font-size:9px;font-weight:650;line-height:1.3}
 .theme-dark .transaction-tags span{background:#2b3d31;color:#b5d0ba}
+
+
+/* Financial calendar schedule enhancements */
+.calendar-head-actions{display:flex;align-items:center;gap:7px}
+.calendar-today{min-height:36px;padding:0 12px;font-size:11px}
+.calendar-month-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 15px}
+.calendar-month-summary>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:11px 12px;border:1px solid #e8ebe6;border-radius:9px}
+.calendar-month-summary span{font-size:10px;color:#879188}
+.calendar-month-summary strong{font:700 12px Manrope;white-space:nowrap}
+.calendar-day.has-scheduled i{background:#c18b45}
+.calendar-day.has-entries.has-scheduled i{width:12px;border-radius:4px;background:linear-gradient(90deg,#477653 0 50%,#c18b45 50% 100%)}
+.calendar-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 2px 0;color:#879188;font-size:10px}
+.calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+.calendar-legend i{width:7px;height:7px;display:inline-block;border-radius:50%}
+.legend-transaction{background:#477653}.legend-scheduled{background:#c18b45}
+.calendar-scheduled-entry{background:#fbfaf6;padding-left:9px;padding-right:9px;border-radius:8px;margin-top:5px}
+.calendar-scheduled-value{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.calendar-scheduled-value strong{white-space:nowrap;font-size:11px}
+.calendar-scheduled-value .income{color:#528365}.calendar-scheduled-value .expense{color:#ad735e}
+.calendar-scheduled-value button{min-height:32px;padding:0 9px;font-size:10px}
+.calendar-schedule-note{margin:14px 0 0;color:#879188;font-size:10px;line-height:1.5}
+.theme-dark .calendar-head h2{color:#e1e9e2}
+.theme-dark .calendar-head .icon-btn{background:#202923;border-color:#3a473e;color:#b8c9bc}
+.theme-dark .calendar-month-summary>div{background:#202923;border-color:#34443a}
+.theme-dark .calendar-month-summary span,.theme-dark .calendar-legend,.theme-dark .calendar-schedule-note{color:#9aa99e}
+.theme-dark .calendar-scheduled-entry{background:#282d26}
+.theme-dark .calendar-entry{border-color:#354139}
+@media(max-width:600px){
+  .calendar-head{gap:7px}
+  .calendar-head-actions{gap:5px}
+  .calendar-today{min-height:36px;padding:0 9px}
+  .calendar-month-summary{gap:7px}
+  .calendar-month-summary>div{align-items:flex-start;flex-direction:column;padding:10px 9px;gap:5px}
+  .calendar-month-summary strong{font-size:11px}
+  .calendar-legend{gap:12px}
+  .calendar-scheduled-entry{align-items:flex-start}
+  .calendar-scheduled-value{align-items:flex-end;flex-direction:column;gap:6px}
+  .calendar-scheduled-value button{min-height:36px}
+}
