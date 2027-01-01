@@ -89,8 +89,8 @@ export const validateLedgerBackup = value => {
     (entry.type !== "transfer" || (["card", "cash"].includes(entry.fromAccount) && ["card", "cash"].includes(entry.toAccount) && entry.fromAccount !== entry.toAccount));
   if (!value.entries.every(validTransaction)) return { valid: false, error: "One or more transactions have an invalid date, type, amount, account or field" };
   const checks = {
-    goals: item => validNamedAmount(item, { target: true, current: true }) && optionalDate(item.deadline) && finiteAmount(item.plannedMonthly, { allowEmpty: true }) && validHistory(item.history),
-    pots: item => validNamedAmount(item, { target: true }) && finiteAmount(item.balance, { allowEmpty: true }) && validHistory(item.history),
+    goals: item => typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 160 && finiteAmount(item.target, { min: 0.000001 }) && finiteAmount(item.current) && optionalDate(item.deadline) && finiteAmount(item.plannedMonthly, { allowEmpty: true }) && validHistory(item.history),
+    pots: item => typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 160 && finiteAmount(item.target, { min: 0.000001 }) && finiteAmount(item.balance, { allowEmpty: true }) && validHistory(item.history),
     recurring: item => validSchedule(item, "recurring"),
     subscriptions: item => validSchedule(item, "subscription"),
     assets: item => validNamedAmount(item),
