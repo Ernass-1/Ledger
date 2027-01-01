@@ -1,9 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById } from "./ledgerCore.js";
+import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
 test("weekly, biweekly and yearly schedules advance correctly",()=>{assert.equal(advanceCalendarDate("2025-12-29","weekly",29),"2026-01-05");assert.equal(advanceCalendarDate("2025-12-29","biweekly",29),"2026-01-12");assert.equal(advanceCalendarDate("2024-02-29","yearly",29),"2025-02-28");});
 test("due date catch-up includes all due dates and returns next future date",()=>{assert.deepEqual(dueDatesThrough("2025-01-31","monthly",31,"2025-03-31"),{dates:["2025-01-31","2025-02-28","2025-03-31"],nextDate:"2025-04-30"});});
 test("income, expenses and transfers reconcile without double-counting",()=>{const x=calculateFinancialSummary([{type:"income",amount:1000,account:"card"},{type:"expense",amount:250,account:"card"},{type:"income",amount:100,account:"cash"},{type:"expense",amount:30,account:"cash"},{type:"transfer",amount:200,fromAccount:"card",toAccount:"cash"}]);assert.equal(x.income,1100);assert.equal(x.expenses,280);assert.equal(x.total,820);assert.equal(x.cardBalance,550);assert.equal(x.cashBalance,270);assert.equal(x.transfers,200);});
 test("net worth includes assets and receivables and subtracts liabilities and payables",()=>{assert.equal(calculateNetWorth({cardBalance:550,cashBalance:270,assets:[{amount:300}],liabilities:[{amount:120}],peopleBalances:[{direction:"owed",remaining:80,status:"open"},{direction:"owe",remaining:50,status:"open"},{direction:"owed",remaining:20,status:"settled"}]}),1030);});
+
+test("backup validation accepts valid data and rejects malformed transaction or settings data",()=>{
+  const valid={entries:[{date:"2025-03-01",type:"expense",amount:12.5,title:"Lunch"}],goals:[],pots:[],templates:[],budgets:{Food:50},categories:{expense:["Food"],income:[]}};
+  assert.equal(validateLedgerBackup(valid).valid,true);
+  assert.equal(validateLedgerBackup({...valid,entries:[{date:"2025-02-30",type:"expense",amount:10}]}).valid,false);
+  assert.equal(validateLedgerBackup({...valid,templates:{bad:true}}).valid,false);
+  assert.equal(validateLedgerBackup({...valid,budgets:{Food:-1}}).valid,false);
+});
+test("import merge skips exact ID duplicates and only matching counts of legacy duplicates",()=>{
+  const existing=[{id:"a",date:"2025-03-01",type:"expense",amount:10,title:"Bus",category:"Transport",account:"card"},{date:"2025-03-02",type:"expense",amount:5,title:"Snack",category:"Food",account:"cash"}];
+  const incoming=[{id:"a",date:"2025-03-01",type:"expense",amount:10,title:"Bus",category:"Transport",account:"card"},{date:"2025-03-02",type:"expense",amount:5,title:"Snack",category:"Food",account:"cash"},{date:"2025-03-02",type:"expense",amount:5,title:"Snack",category:"Food",account:"cash"},{id:"b",date:"2025-03-03",type:"income",amount:20,title:"Gift"}];
+  const result=mergeImportedTransactions(existing,incoming);
+  assert.equal(result.duplicates,2);
+  assert.equal(result.entries.length,2);
+  assert.equal(result.entries[0].id,"b");
+});
+test("backup JSON round-trip and record restoration preserve supported data",()=>{
+  const backup={entries:[{id:"x",date:"2025-03-01",type:"income",amount:100}],goals:[{id:"g",name:"Trip",current:20}],pots:[{id:"p",name:"Buffer",balance:40}],templates:[{id:"t",name:"Bus"}]};
+  const restored=JSON.parse(JSON.stringify(backup));
+  assert.equal(validateLedgerBackup(restored).valid,true);
+  assert.deepEqual(mergeRecordsById([{id:"g",name:"Old"}],restored.goals),restored.goals);
+  assert.deepEqual(restored.pots,backup.pots);
+  assert.deepEqual(restored.templates,backup.templates);
+});
+test("offline worker has navigation fallback and runtime asset caching; CSS includes mobile breakpoints",()=>{
+  const worker=readFileSync(new URL("../public/sw.js",import.meta.url),"utf8");
+  const css=readFileSync(new URL("./style.css",import.meta.url),"utf8");
+  assert.match(worker,/event\.request\.mode === "navigate"/);
+  assert.match(worker,/catch\(\) => caches\.match\("\.\/"\)/);
+  assert.match(worker,/cache\.put\(event\.request, copy\)/);
+  assert.match(css,/@media\(max-width:760px\)/);
+  assert.match(css,/@media\(max-width:390px\)/);
+});
