@@ -2,14 +2,10 @@
 
 Ledger keeps working locally without Supabase. To enable private cloud backups:
 
-1. Create a Supabase project and open **Project Settings → API**.
-2. Copy the **Project URL** and the **publishable key** (or legacy anon/public key). Never use or share the service-role/secret key in this app.
-3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
-   - `VITE_SUPABASE_URL` = your Project URL
-   - `VITE_SUPABASE_ANON_KEY` = your publishable/anon key
-4. In Supabase, open **SQL Editor**, paste and run `supabase/ledger_backups.sql`.
-5. In Supabase **Authentication → URL Configuration**, add your deployed Ledger GitHub Pages URL to the allowed redirect URLs (usually `https://ernass-1.github.io/Ledger/`). Also set the Site URL to that address.
-6. Push/re-run the GitHub Actions **Build and deploy Ledger** workflow. Once it completes, open Ledger → Settings → Cloud backups and request a sign-in link by email.
+1. The Ledger app is already configured with the Supabase project URL and its public publishable key.
+2. The private backup table and per-user Row Level Security policies have been created in the connected project.
+3. In Supabase **Authentication → URL Configuration**, add the deployed Ledger URL `https://ernass-1.github.io/Ledger/` to the allowed redirect URLs and set it as the Site URL.
+4. Open Ledger → Settings → Cloud backups and request a sign-in link by email.
 
 Cloud backups:
 - Each signed-in account can only access its own rows (enforced by row-level security in the SQL).
@@ -18,4 +14,4 @@ Cloud backups:
 - Restoring replaces the current device data, so export a file backup first if you need an extra fallback.
 - The free Supabase tier has usage limits and may pause inactive projects; it is not a guarantee of permanently unlimited free storage.
 
-The Supabase URL and publishable/anon key are designed for client apps. Do not put database passwords, access tokens, or the service-role key in GitHub Pages or in the browser.
+The app contains only the public publishable key. Never add a database password, private access token, or service-role/secret key to GitHub Pages or browser code.
