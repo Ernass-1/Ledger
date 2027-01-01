@@ -6,7 +6,7 @@ A small, local-first personal finance tracker.
 - Record income and expenses with dates, categories and notes.
 - Review your net balance, income and expenses.
 - Search and filter transaction history.
-- Export and import a JSON backup.
+- Export and import a JSON backup, or import CSV / Excel balance history (date, card balance, cash balance).
 - Install as a home-screen app on supported phones.
 - Data is stored in this browser's local storage; no account or server is required.
 
