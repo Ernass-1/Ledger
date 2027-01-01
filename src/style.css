@@ -271,3 +271,68 @@ footer{padding:20px 0 0}
 .category-manage span button:hover{background:#f8efec;color:#ad735e}
 .category-manage small{color:#929b93;font-size:10px}
 @media(max-width:600px){.category-create{grid-template-columns:1fr 1fr}.category-create label:first-child{grid-column:1/-1}.category-create button{grid-column:1/-1;width:100%;min-height:44px}.category-manage{grid-template-columns:1fr;gap:14px}}
+
+
+/* Dark theme */
+.theme-picker{display:flex;gap:10px;flex-wrap:wrap}
+.theme-picker button{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 15px;border:1px solid #e4e7e1;border-radius:9px;background:#fff;color:#526057;font-size:12px;font-weight:600}
+.theme-picker button.active{border-color:#6f9678;background:#edf3ee;color:#28563a}
+.theme-swatch{width:17px;height:17px;border-radius:50%;border:1px solid #d5d9d3}
+.light-swatch{background:#f5f4f0}
+.dark-swatch{background:#202923;border-color:#53645a}
+.theme-dark{background:#151b18;color:#e5ebe6;color-scheme:dark}
+.theme-dark .sidebar,.theme-dark .topbar,.theme-dark .mobile-nav{background:#1c2420;border-color:#303b34}
+.theme-dark .brand,.theme-dark h1,.theme-dark .section-head h2,.theme-dark .settings-card h3,.theme-dark .goal-card-head h3{color:#e5ebe6}
+.theme-dark .brand small,.theme-dark .eyebrow,.theme-dark .nav-label,.theme-dark .local-pill,.theme-dark .subhead,.theme-dark footer{color:#94a398}
+.theme-dark .nav-item{color:#a6b2a9}
+.theme-dark .nav-item.active,.theme-dark .mobile-nav button.active{background:#293a30;color:#a8d2b1}
+.theme-dark .mobile-nav button{color:#829087}
+.theme-dark .stat-card,.theme-dark .transactions-section,.theme-dark .settings-card,.theme-dark .monthly-panel,.theme-dark .history-panel{background:#202923;border-color:#344138}
+.theme-dark .stat-card strong,.theme-dark .month-bars strong,.theme-dark .transaction-info strong,.theme-dark .calendar-entry span,.theme-dark .goal-values strong{color:#e2eae3}
+.theme-dark .stat-head,.theme-dark .transaction-info span,.theme-dark .section-head p,.theme-dark .month-bars span,.theme-dark .budget-row span,.theme-dark .budget-row strong,.theme-dark .budget-hint,.theme-dark .chart-note,.theme-dark .day-label,.theme-dark .goal-card-head span,.theme-dark .goal-values span,.theme-dark .goal-count,.theme-dark .import-help{color:#9aa99e}
+.theme-dark .month-bars>div,.theme-dark .advanced-filters,.theme-dark .category-manage span{background:#29332d;border-color:#39463d}
+.theme-dark .calendar-head h2,.theme-dark .calendar-day{color:#d7e1d9}
+.theme-dark .calendar-day.muted{color:#647168}
+.theme-dark .calendar-day.selected{background:#304b39;border-color:#587960;color:#e4f0e6}
+.theme-dark .calendar-day-detail,.theme-dark .calendar-entry,.theme-dark .goal-card{border-color:#354139}
+.theme-dark .calendar-day i{background:#8cbd96}
+.theme-dark .toolbar select,.theme-dark .settings-card select,.theme-dark .searchbox,.theme-dark .advanced-filters input,.theme-dark .advanced-filters select,.theme-dark .category-create input,.theme-dark .category-create select,.theme-dark .goal-contribute input{background:#19211c;border-color:#3a473e;color:#e0e8e1}
+.theme-dark .searchbox input{color:#e0e8e1}
+.theme-dark .icon-btn,.theme-dark .secondary,.theme-dark .filter-toggle,.theme-dark .filter-reset,.theme-dark .theme-picker button{background:#263129;border-color:#3c4a40;color:#c5d5c8}
+.theme-dark .theme-picker button.active{background:#304b39;border-color:#63836b;color:#e1f0e3}
+.theme-dark .type-toggle{background:#18211b}
+.theme-dark .type-toggle button.selected{background:#304238;color:#d7eadb}
+.theme-dark .modal{background:#202923;color:#e2eae3}
+.theme-dark .modal label{color:#b4c1b7}
+.theme-dark .modal label input,.theme-dark .modal label select,.theme-dark .amount-input,.theme-dark .confirm-phrase-label input{background:#19211c;border-color:#3a473e;color:#e0e8e1}
+.theme-dark .chart-choices button{background:#263129;border-color:#3c4a40;color:#b9c8bc}
+.theme-dark .chart-choices button.active{background:#304b39;border-color:#63836b;color:#e1f0e3}
+.theme-dark .chart-axis{stroke:#46544a}
+.theme-dark .chart-grid{stroke:#303b34}
+.theme-dark .chart-point{stroke:#202923}
+.theme-dark .chart-hover-point{stroke:#202923}
+.theme-dark .category-manage strong{color:#cbd8ce}
+.theme-dark .category-manage span{color:#c1cec4}
+.theme-dark .category-create label,.theme-dark .budget-settings label{color:#a8b5aa}
+.theme-dark .empty h3{color:#e0e8e1}
+.theme-dark .empty p,.theme-dark .chart-empty{color:#9aa99e}
+.theme-dark .filter-toggle.active{background:#304b39;border-color:#63836b;color:#e1f0e3}
+.theme-dark .budget-track{background:#3b473e}
+.theme-dark .goal-progress{background:#3b473e}
+.theme-dark .transaction{border-color:#354139}
+.theme-dark .edit-btn{color:#9aab9e}
+.theme-dark .delete-btn{color:#bd9187}
+.theme-dark .delete-confirm-copy{color:#aab8ad}
+.theme-dark .delete-confirm-copy strong{color:#e2eae3}
+.theme-dark .topbar{background:#1c2420f2}
+.theme-dark .mobile-nav{background:#1c2420f2;box-shadow:0 -6px 24px #0005}
+.theme-dark .balance-card{background:#244a38}
+.theme-dark .chart-tooltip{background:#0e1511}
+.theme-dark .toast{background:#315c42}
+.theme-dark .danger-zone{border-color:#57403b}
+.theme-dark .danger{background:#332622;border-color:#68463e;color:#e1a99a}
+.theme-dark .category-manage span button{color:#c49b90}
+.theme-dark .category-manage span button:hover{background:#402b27}
+.theme-dark .budget-status.near{color:#e1b66f}
+.theme-dark .budget-status.over{color:#e49a8c}
+@media(max-width:760px){.theme-picker button{flex:1;justify-content:center;min-height:46px}}
