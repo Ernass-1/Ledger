@@ -45,7 +45,8 @@ export default function App() {
   const [notice,setNotice] = useState("");
   const [goalForm,setGoalForm] = useState({name:"",target:"",deadline:""});
   const [netWorthForm,setNetWorthForm] = useState({name:"",amount:"",type:"asset"});
-  const [peopleForm,setPeopleForm] = useState({person:"",amount:"",direction:"owed",dueDate:"",note:""});\n  const [subscriptionForm,setSubscriptionForm] = useState({name:"",amount:"",frequency:"monthly",nextDate:today(),category:"Subscriptions",account:"card",note:""});
+  const [peopleForm,setPeopleForm] = useState({person:"",amount:"",direction:"owed",dueDate:"",note:""});
+  const [subscriptionForm,setSubscriptionForm] = useState({name:"",amount:"",frequency:"monthly",nextDate:today(),category:"Subscriptions",account:"card",note:""});
   const [recurringForm,setRecurringForm] = useState({title:"",amount:"",type:"expense",category:"Bills",account:"card",frequency:"monthly",nextDate:today(),note:""});
   const [categoryForm,setCategoryForm] = useState({name:"",type:"expense"});
   const [contribution,setContribution] = useState({});
