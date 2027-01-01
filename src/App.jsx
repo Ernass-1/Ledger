@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import CloudBackups from "./CloudBackups.jsx";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth } from "./ledgerCore.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -10,8 +11,6 @@ const incomeCategories = ["Desk","School","Bottles","Interest","Work","Competiti
 const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); return { currency: x.currency || "EUR", entries: Array.isArray(x.entries) ? x.entries : [], budgets: x.budgets && typeof x.budgets === "object" ? x.budgets : {}, budgetRollover: x.budgetRollover && typeof x.budgetRollover === "object" ? x.budgetRollover : {}, goals: Array.isArray(x.goals) ? x.goals : [], recurring: Array.isArray(x.recurring) ? x.recurring : [], categories: x.categories && typeof x.categories === "object" ? x.categories : {income:[],expense:[]}, assets: Array.isArray(x.assets) ? x.assets : [], liabilities: Array.isArray(x.liabilities) ? x.liabilities : [], peopleBalances: Array.isArray(x.peopleBalances) ? x.peopleBalances : [], pots: Array.isArray(x.pots) ? x.pots : [], subscriptions: Array.isArray(x.subscriptions) ? x.subscriptions : [], templates: Array.isArray(x.templates) ? x.templates : [] }; } catch { return { currency:"EUR", entries:[], budgets:{} }; } };
 const money = (n,c) => new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(n);
 const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
-const validISODate = value => { if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const [y,m,d]=value.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d; };
-const advanceCalendarDate = (date,frequency,anchorDay) => { if(!validISODate(date))return date;const [year,month,day]=date.split("-").map(Number);let next;if(frequency==="weekly"||frequency==="biweekly"){const d=new Date(Date.UTC(year,month-1,day+(frequency==="weekly"?7:14)));next=[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()];}else{const targetMonth=month-1+(frequency==="yearly"?12:1),targetYear=year+Math.floor(targetMonth/12),normalizedMonth=((targetMonth%12)+12)%12,desiredDay=Math.min(Number(anchorDay)||day,new Date(Date.UTC(targetYear,normalizedMonth+1,0)).getUTCDate());next=[targetYear,normalizedMonth+1,desiredDay];}return next[0]+"-"+String(next[1]).padStart(2,"0")+"-"+String(next[2]).padStart(2,"0"); };
 const BACKUP_KEY = "ledger.autobackups.v1";
 const EXPORT_KEY = "ledger.lastExport.v1";
 const EXPORT_HISTORY_KEY = "ledger.exportHistory.v1";
@@ -107,11 +106,8 @@ export default function App() {
     if(!confirm("Restore this backup from "+backupLabel(backup.createdAt)+"? Your current data will first be saved as an automatic backup."))return;
     if(save(backup.data)){setNotice("Backup restored");setTimeout(()=>setNotice(""),2600);}
   };
-  const total = data.entries.reduce((s,e)=>s+(e.type==="transfer"?0:(e.type==="income"?1:-1)*Number(e.amount)),0);
-  const income = data.entries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
-  const expenses = data.entries.filter(e=>e.type==="expense").reduce((s,e)=>s+Number(e.amount),0);
-  const cardBalance = data.entries.reduce((sum,e)=>{const amount=Number(e.amount||0);if(e.type==="transfer")return sum+(e.fromAccount==="card"?-amount:e.toAccount==="card"?amount:0);return sum+(e.account==="card" || e.category==="Card" || /opening card balance/i.test(e.title||"") ? (e.type==="income"?1:-1)*amount : 0);},0);
-  const cashBalance = data.entries.reduce((sum,e)=>{const amount=Number(e.amount||0);if(e.type==="transfer")return sum+(e.fromAccount==="cash"?-amount:e.toAccount==="cash"?amount:0);return sum+(e.account==="cash" || e.category==="Cash" || /opening cash balance/i.test(e.title||"") ? (e.type==="income"?1:-1)*amount : 0);},0);
+  const financialSummary = calculateFinancialSummary(data.entries);
+  const { total, income, expenses, cardBalance, cashBalance } = financialSummary;
   const [selectedChartIndex,setSelectedChartIndex] = useState(null);
   const [chartMetrics,setChartMetrics] = useState(["total"]);
   const reportEntries = data.entries.filter(e=>(reportFrom||reportTo?(!reportFrom||e.date>=reportFrom)&&(!reportTo||e.date<=reportTo):e.date?.slice(0,7)===reportMonth)&&(reportType==="All"||e.type===reportType)&&(reportCategory==="All"||e.category===reportCategory)).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
@@ -263,8 +259,7 @@ export default function App() {
   const subscriptionMonthlyTotal = (data.subscriptions||[]).filter(item=>item.active!==false).reduce((sum,item)=>sum+subscriptionMonthly(item),0);
   const recordSubscriptionPayment = id => {
     const item=(data.subscriptions||[]).find(x=>x.id===id);if(!item||item.active===false)return;
-    const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));let due=item.nextDate||end,guard=0;const dueDates=[];
-    while(validISODate(due)&&due<=end&&guard<240){dueDates.push(due);due=advanceDate(due,item.frequency||"monthly",billingDay);guard++;}
+    const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));const schedule=dueDatesThrough(item.nextDate||end,item.frequency||"monthly",billingDay,end);const dueDates=schedule.dates,due=schedule.nextDate;
     if(!dueDates.length){setNotice("No subscription payment is due yet");setTimeout(()=>setNotice(""),2000);return;}
     const existing=data.entries.filter(e=>e.subscriptionId===id&&e.scheduledDate);
     const already=new Set(existing.map(e=>e.scheduledDate));
@@ -277,7 +272,7 @@ export default function App() {
   const toggleSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).map(item=>item.id===id?{...item,active:item.active===false}:item)});
   const deleteSubscription = id => save({...data,subscriptions:(data.subscriptions||[]).filter(item=>item.id!==id)});
   const advanceDate = (date,frequency,anchorDay) => advanceCalendarDate(date,frequency,anchorDay);
-  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const entries=[],end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10)); let next=item.nextDate,guard=0; while(validISODate(next)&&next<=end&&guard<240){entries.push({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date:next,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:next,createdAt:Date.now()+guard});next=advanceDate(next,item.frequency,billingDay);guard++;} if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const existing=new Set(data.entries.filter(e=>e.recurringId===id&&e.scheduledDate).map(e=>e.scheduledDate));const unique=entries.filter(e=>!existing.has(e.scheduledDate));save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next,billingDay}:r)});setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
+  const recordDue = id => { const item=(data.recurring||[]).find(r=>r.id===id); if(!item)return; const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));const schedule=dueDatesThrough(item.nextDate,item.frequency,billingDay,end);const next=schedule.nextDate;const entries=schedule.dates.map((date,index)=>({id:crypto.randomUUID(),title:item.title,amount:Number(item.amount),type:item.type,category:item.category,account:item.account||"card",date,note:item.note||"Recurring transaction",recurringId:id,scheduledDate:date,createdAt:Date.now()+index})); if(!entries.length){setNotice("Nothing is due yet");setTimeout(()=>setNotice(""),1800);return;}const existing=new Set(data.entries.filter(e=>e.recurringId===id&&e.scheduledDate).map(e=>e.scheduledDate));const unique=entries.filter(e=>!existing.has(e.scheduledDate));save({...data,entries:[...unique,...data.entries],recurring:data.recurring.map(r=>r.id===id?{...r,nextDate:next,billingDay}:r)});setNotice(unique.length?unique.length+" transaction"+(unique.length===1?"":"s")+" recorded":"These dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2200); };
   const deleteRecurring = id => save({...data,recurring:(data.recurring||[]).filter(r=>r.id!==id)});
   const addNetWorthItem = e => { e.preventDefault(); const name=netWorthForm.name.trim(),amount=Number(netWorthForm.amount),type=netWorthForm.type==="liability"?"liabilities":"assets"; if(!name||!Number.isFinite(amount)||amount<0)return; save({...data,[type]:[...(data[type]||[]),{id:crypto.randomUUID(),name,amount}]}); setNetWorthForm({...netWorthForm,name:"",amount:""}); setNotice(type==="assets"?"Asset added":"Debt added"); setTimeout(()=>setNotice(""),2000); };
   const updateNetWorthItem = (type,id,amount) => { const value=Number(amount); if(!Number.isFinite(value)||value<0)return; save({...data,[type]:(data[type]||[]).map(item=>item.id===id?{...item,amount:value}:item)}); };
@@ -286,12 +281,7 @@ export default function App() {
   const updatePeopleRemaining = (id,value) => { const remaining=Number(value); if(!Number.isFinite(remaining)||remaining<0)return; save({...data,peopleBalances:(data.peopleBalances||[]).map(item=>item.id===id?{...item,remaining,status:remaining===0?"settled":"open",settledAt:remaining===0?new Date().toISOString():""}:item)}); };
   const settlePeopleBalance = id => updatePeopleRemaining(id,0);
   const deletePeopleBalance = id => save({...data,peopleBalances:(data.peopleBalances||[]).filter(item=>item.id!==id)});
-  const netWorthAssets = (data.assets||[]).reduce((sum,item)=>sum+Number(item.amount||0),0);
-  const netWorthDebts = (data.liabilities||[]).reduce((sum,item)=>sum+Number(item.amount||0),0);
-  const peopleOpen = (data.peopleBalances||[]).filter(item=>item.status!=="settled"&&Number(item.remaining??item.amount)>0);
-  const peopleOwedToMe = peopleOpen.filter(item=>item.direction==="owed").reduce((sum,item)=>sum+Number(item.remaining??item.amount),0);
-  const peopleIOwe = peopleOpen.filter(item=>item.direction==="owe").reduce((sum,item)=>sum+Number(item.remaining??item.amount),0);
-  const netWorthTotal = cardBalance+cashBalance+netWorthAssets+peopleOwedToMe-netWorthDebts-peopleIOwe;
+  const netWorthTotal = calculateNetWorth({cardBalance,cashBalance,assets:data.assets||[],liabilities:data.liabilities||[],peopleBalances:data.peopleBalances||[]});
   const createPot = e => { e.preventDefault(); const target=Number(potForm.target); if(!potForm.name.trim()||!(target>0))return; save({...data,pots:[...(data.pots||[]),{id:crypto.randomUUID(),name:potForm.name.trim(),target,balance:0,createdAt:new Date().toISOString()}]});setPotForm({name:"",target:""});setNotice("Savings pot created");setTimeout(()=>setNotice(""),2200); };
   const editPot = pot => { const name=window.prompt("Savings pot name",pot.name);if(name===null)return;const targetText=window.prompt("Target amount",String(pot.target));if(targetText===null)return;const target=Number(targetText);if(!name.trim()||!(target>0)){setNotice("Enter a name and a target above zero");return;}save({...data,pots:(data.pots||[]).map(p=>p.id===pot.id?{...p,name:name.trim(),target}:p)});setNotice("Savings pot updated");setTimeout(()=>setNotice(""),2200); };
   const changePotBalance = (id,amount,direction) => { const value=Number(amount);if(!(value>0))return;const pot=(data.pots||[]).find(p=>p.id===id);if(!pot)return;if(direction==="withdraw"&&value>Number(pot.balance||0)){setNotice("Withdrawal exceeds this pot’s balance");setTimeout(()=>setNotice(""),2200);return;}const activity={id:crypto.randomUUID(),type:direction,amount:value,date:today(),createdAt:new Date().toISOString()};save({...data,pots:(data.pots||[]).map(p=>p.id===id?{...p,balance:Math.max(0,Number(p.balance||0)+(direction==="add"?value:-value)),history:[...(p.history||[]),activity]}:p)});setPotAmounts({...potAmounts,[id]:""});setNotice(direction==="add"?"Money added to pot":"Money withdrawn from pot");setTimeout(()=>setNotice(""),2200); };
