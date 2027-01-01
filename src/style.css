@@ -78,3 +78,16 @@
   .stat-card strong{font-size:15px}
   .balance-foot{font-size:10px}
 }
+
+/* Account balances and touch-friendly graph inspection */
+.account-balances{margin-bottom:24px}
+.account-balances .stat-card{padding:17px 19px}
+.account-balances .stat-card strong{font-size:clamp(17px,3vw,22px);overflow-wrap:anywhere}
+.history-chart{position:relative;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.history-chart svg{touch-action:pan-y}
+.chart-hover-line{stroke:#8da796;stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.chart-hover-point{fill:#254b3b;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.chart-tooltip{position:absolute;top:7px;left:12px;z-index:2;display:flex;flex-direction:column;gap:3px;padding:8px 11px;background:#254b3b;color:#fff;border-radius:8px;box-shadow:0 4px 14px #17241d20;pointer-events:none}
+.chart-tooltip strong{font:700 12px Manrope}
+.chart-tooltip span{font-size:9px;color:#d0ddd3}
+@media(max-width:760px){.account-balances{margin-bottom:16px}.account-balances .stat-card{padding:14px 12px}.chart-tooltip{top:5px;left:7px}.history-chart{min-height:0}.history-chart svg{min-height:0}}
