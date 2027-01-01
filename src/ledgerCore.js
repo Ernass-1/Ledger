@@ -57,15 +57,62 @@ export const calculateNetWorth = ({ cardBalance = 0, cashBalance = 0, assets = [
   return cardBalance + cashBalance + assetTotal + owedToYou - liabilityTotal - youOwe;
 };
 
+const isRecord = value => !!value && typeof value === "object" && !Array.isArray(value);
+const finiteAmount = (value, { min = 0, allowEmpty = false } = {}) => (allowEmpty && (value === undefined || value === null || value === "")) || (Number.isFinite(Number(value)) && Number(value) >= min);
+const optionalDate = value => value === undefined || value === null || value === "" || validISODate(value);
+const validHistory = history => history === undefined || (Array.isArray(history) && history.every(item => isRecord(item) && ["add", "withdraw"].includes(item.type) && finiteAmount(item.amount, { min: 0.000001 }) && validISODate(item.date)));
+const validNamedAmount = (item, { target = false, current = false } = {}) => typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 160 && finiteAmount(item.amount) && (!target || finiteAmount(item.target, { min: 0.000001 })) && (!current || finiteAmount(item.current));
+const validSchedule = (item, kind) => {
+  const name = kind === "subscription" ? item.name : item.title;
+  return typeof name === "string" && name.trim().length > 0 && name.length <= 160 &&
+    finiteAmount(item.amount, { min: 0.000001 }) &&
+    ["weekly", "biweekly", "monthly", "yearly"].includes(item.frequency) &&
+    validISODate(item.nextDate) &&
+    (item.type === undefined || ["income", "expense"].includes(item.type)) &&
+    (item.category === undefined || typeof item.category === "string") &&
+    (item.account === undefined || ["card", "cash"].includes(item.account)) &&
+    (item.note === undefined || typeof item.note === "string") &&
+    (item.active === undefined || typeof item.active === "boolean") &&
+    (item.billingDay === undefined || (Number.isInteger(Number(item.billingDay)) && Number(item.billingDay) >= 1 && Number(item.billingDay) <= 31));
+};
 export const validateLedgerBackup = value => {
-  if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.entries)) return { valid: false, error: "Expected a Ledger backup containing a transactions array" };
-  const validTransaction = entry => entry && typeof entry === "object" && !Array.isArray(entry) && validISODate(entry.date) && ["income", "expense", "transfer"].includes(entry.type) && Number.isFinite(Number(entry.amount)) && Number(entry.amount) > 0 && (entry.title === undefined || typeof entry.title === "string") && (entry.category === undefined || typeof entry.category === "string") && (entry.note === undefined || typeof entry.note === "string") && (entry.tags === undefined || Array.isArray(entry.tags) && entry.tags.every(tag => typeof tag === "string"));
-  if (!value.entries.every(validTransaction)) return { valid: false, error: "One or more transactions have an invalid date, type, amount or field" };
-  for (const field of ["goals", "pots", "recurring", "assets", "liabilities", "peopleBalances", "subscriptions", "templates"]) {
-    if (value[field] !== undefined && (!Array.isArray(value[field]) || !value[field].every(item => item && typeof item === "object" && !Array.isArray(item)))) return { valid: false, error: field + " must be a list of records" };
+  if (!isRecord(value) || !Array.isArray(value.entries)) return { valid: false, error: "Expected a Ledger backup containing a transactions array" };
+  if (value.entries.length > 100000) return { valid: false, error: "Backup contains too many transactions (maximum 100,000)" };
+  const validTransaction = entry => isRecord(entry) && validISODate(entry.date) &&
+    ["income", "expense", "transfer"].includes(entry.type) && finiteAmount(entry.amount, { min: 0.000001 }) &&
+    (entry.id === undefined || typeof entry.id === "string") &&
+    (entry.title === undefined || (typeof entry.title === "string" && entry.title.length <= 500)) &&
+    (entry.category === undefined || (typeof entry.category === "string" && entry.category.length <= 160)) &&
+    (entry.note === undefined || (typeof entry.note === "string" && entry.note.length <= 4000)) &&
+    (entry.tags === undefined || (Array.isArray(entry.tags) && entry.tags.length <= 10 && entry.tags.every(tag => typeof tag === "string" && tag.length <= 24))) &&
+    (entry.account === undefined || ["card", "cash"].includes(entry.account)) &&
+    (entry.type !== "transfer" || (["card", "cash"].includes(entry.fromAccount) && ["card", "cash"].includes(entry.toAccount) && entry.fromAccount !== entry.toAccount));
+  if (!value.entries.every(validTransaction)) return { valid: false, error: "One or more transactions have an invalid date, type, amount, account or field" };
+  const checks = {
+    goals: item => validNamedAmount(item, { target: true, current: true }) && optionalDate(item.deadline) && finiteAmount(item.plannedMonthly, { allowEmpty: true }) && validHistory(item.history),
+    pots: item => validNamedAmount(item, { target: true }) && finiteAmount(item.balance, { allowEmpty: true }) && validHistory(item.history),
+    recurring: item => validSchedule(item, "recurring"),
+    subscriptions: item => validSchedule(item, "subscription"),
+    assets: item => validNamedAmount(item),
+    liabilities: item => validNamedAmount(item),
+    peopleBalances: item => typeof item.person === "string" && item.person.trim().length > 0 && item.person.length <= 160 &&
+      finiteAmount(item.amount, { min: 0.000001 }) && finiteAmount(item.remaining, { allowEmpty: true }) &&
+      ["owed", "owe"].includes(item.direction) && (item.status === undefined || ["open", "settled"].includes(item.status)) &&
+      optionalDate(item.dueDate) && (item.note === undefined || typeof item.note === "string"),
+    templates: item => (item.id === undefined || typeof item.id === "string") &&
+      (item.name === undefined || typeof item.name === "string") && (item.title === undefined || typeof item.title === "string") &&
+      (item.amount === undefined || finiteAmount(item.amount, { min: 0.000001 })) &&
+      (item.type === undefined || ["income", "expense", "transfer"].includes(item.type))
+  };
+  for (const [field, check] of Object.entries(checks)) {
+    if (value[field] !== undefined && (!Array.isArray(value[field]) || value[field].length > 50000 || !value[field].every(item => isRecord(item) && check(item)))) {
+      return { valid: false, error: field + " contains an invalid record or unsupported value" };
+    }
   }
-  if (value.budgets !== undefined && (!value.budgets || typeof value.budgets !== "object" || Array.isArray(value.budgets) || Object.values(value.budgets).some(amount => amount !== "" && (!Number.isFinite(Number(amount)) || Number(amount) < 0)))) return { valid: false, error: "Budget values must be non-negative numbers" };
-  if (value.categories !== undefined && (!value.categories || typeof value.categories !== "object" || Array.isArray(value.categories) || ["income", "expense"].some(type => value.categories[type] !== undefined && (!Array.isArray(value.categories[type]) || !value.categories[type].every(item => typeof item === "string"))))) return { valid: false, error: "Category lists are malformed" };
+  if (value.budgets !== undefined && (!isRecord(value.budgets) || Object.values(value.budgets).some(amount => amount !== "" && !finiteAmount(amount)))) return { valid: false, error: "Budget values must be non-negative numbers" };
+  if (value.budgetRollover !== undefined && !isRecord(value.budgetRollover)) return { valid: false, error: "Budget rollover settings must be an object" };
+  if (value.categories !== undefined && (!isRecord(value.categories) || ["income", "expense"].some(type => value.categories[type] !== undefined && (!Array.isArray(value.categories[type]) || value.categories[type].length > 500 || !value.categories[type].every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 80))))) return { valid: false, error: "Category lists are malformed" };
+  if (value.currency !== undefined && (typeof value.currency !== "string" || value.currency.length !== 3)) return { valid: false, error: "Currency code is malformed" };
   return { valid: true, error: "" };
 };
 const transactionFingerprint = entry => [entry.date, entry.type, String(entry.title || "").trim().toLowerCase(), Number(entry.amount).toFixed(2), String(entry.category || "").trim().toLowerCase(), String(entry.account || ""), String(entry.fromAccount || ""), String(entry.toAccount || ""), String(entry.note || "").trim()].join("|");
