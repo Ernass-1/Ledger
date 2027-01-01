@@ -404,7 +404,7 @@ export default function App() {
   const averageDailyExpenses = elapsedMonthDays?monthToDateExpenses/elapsedMonthDays:0;
   const patternIncomeRemaining = averageDailyIncome*daysRemainingInMonth;
   const patternExpensesRemaining = averageDailyExpenses*daysRemainingInMonth;
-  const monthEndScheduled = upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<today()&&guard<40){date=advanceDate(date,item.frequency||"monthly");guard++;}while(date<=monthEndDate&&guard<80){if(date>today())rows.push({...item,forecastDate:date});date=advanceDate(date,item.frequency||"monthly",item.billingDay);guard++;}return rows;});
+  const monthEndScheduled = upcomingSchedules.flatMap(item=>{const rows=[];let date=item.nextDate||today(),guard=0;while(date<today()&&guard<40){date=advanceDate(date,item.frequency||"monthly",item.billingDay);guard++;}while(date<=monthEndDate&&guard<80){if(date>today())rows.push({...item,forecastDate:date});date=advanceDate(date,item.frequency||"monthly",item.billingDay);guard++;}return rows;});
   const scheduledMonthIncome = monthEndScheduled.filter(item=>item.type==="income").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const scheduledMonthExpenses = monthEndScheduled.filter(item=>item.type==="expense").reduce((sum,item)=>sum+Number(item.amount||0),0);
   const balanceAsOfToday = data.entries.filter(e=>e.date<=today()).reduce((sum,e)=>sum+(e.type==="income"?1:e.type==="expense"?-1:0)*Number(e.amount||0),0);
