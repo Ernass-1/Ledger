@@ -99,7 +99,7 @@ export const validateLedgerBackup = value => {
       finiteAmount(item.amount, { min: 0.000001 }) && finiteAmount(item.remaining, { allowEmpty: true }) &&
       ["owed", "owe"].includes(item.direction) && (item.status === undefined || ["open", "settled"].includes(item.status)) &&
       optionalDate(item.dueDate) && (item.note === undefined || typeof item.note === "string"),
-    budgetSnapshots: item => typeof item.month === "string" && /^\\d{4}-\\d{2}$/.test(item.month) && isRecord(item.budgets) && Object.values(item.budgets).every(amount => finiteAmount(amount)),
+    budgetSnapshots: item => typeof item.month === "string" && /^\d{4}-\d{2}$/.test(item.month) && isRecord(item.budgets) && Object.values(item.budgets).every(amount => finiteAmount(amount)),
     netWorthSnapshots: item => validISODate(item.date) && Number.isFinite(Number(item.value)),
     reminders: item => typeof item.title === "string" && item.title.trim().length > 0 && validISODate(item.date) && (item.amount === null || item.amount === undefined || finiteAmount(item.amount, { min: 0.000001 })) && (item.done === undefined || typeof item.done === "boolean") && (item.note === undefined || typeof item.note === "string"),
     plannedCashflow: item => typeof item.title === "string" && item.title.trim().length > 0 && validISODate(item.date) && ["income", "expense"].includes(item.type) && finiteAmount(item.amount, { min: 0.000001 }),
