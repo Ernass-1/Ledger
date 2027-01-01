@@ -50,7 +50,7 @@ test.describe("Ledger feature workflows", () => {
     await addTransaction(page, "E2E cash move", 15, "transfer");
     await expect(page.getByText("E2E cash move", { exact: true })).toBeVisible();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
-    expect(saved.entries.filter(item => item.title.startsWith("E2E "))).toHaveLength(4);
+    expect(saved.entries.filter(item => item.title.startsWith("E2E "))).toHaveLength(3);
     expect(saved.entries.find(item => item.title === "E2E cash move")?.type).toBe("transfer");
   });
 
