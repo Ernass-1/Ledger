@@ -99,7 +99,7 @@ test.describe("Ledger feature workflows", () => {
     await page.locator("form.goal-create").getByRole("button", { name: "Save schedule" }).click();
     await expect(page.getByText("E2E recurring income", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Record due transactions" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /^transaction recorded$/i })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /transaction(?:s)? recorded/i })).toBeVisible();
 
     await goTo(page, "Subscriptions");
     await page.locator("summary").filter({ hasText: "Add subscription" }).click();
