@@ -1,0 +1,230 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFile } from "node:fs/promises";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+function seedData(overrides = {}) {
+  return {
+    currency: "EUR",
+    entries: [{ id: "feature-seed", date: today(), type: "expense", amount: 12.5, title: "Feature seed transaction", category: "Food & drink", account: "card" }],
+    budgets: {}, budgetRollover: {}, goals: [], pots: [], recurring: [], subscriptions: [], templates: [],
+    assets: [], liabilities: [], peopleBalances: [], categories: { income: [], expense: [] },
+    budgetSnapshots: [], netWorthSnapshots: [], reminders: [], plannedCashflow: [], cashflowScenarios: [],
+    ...overrides
+  };
+}
+
+async function boot(page, data = seedData()) {
+  await page.addInitScript(value => localStorage.setItem("ledger.data.v1", JSON.stringify(value)), data);
+  await page.goto("/");
+}
+
+async function goTo(page, tab) {
+  const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
+  if (primary.includes(tab)) {
+    await page.getByRole("button", { name: tab, exact: true }).click();
+  } else {
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name: tab, exact: true }).click();
+  }
+}
+
+async function addTransaction(page, title, amount, type = "expense") {
+  await goTo(page, "Transactions");
+  await page.getByRole("button", { name: "Add transaction" }).click();
+  if (type !== "expense") await page.getByRole("button", { name: type === "income" ? "Income" : "Transfer", exact: true }).click();
+  await page.getByLabel("Description").fill(title);
+  await page.getByLabel("Amount").fill(String(amount));
+  await page.getByRole("button", { name: type === "transfer" ? "Transfer money" : "Save transaction" }).click();
+  await expect(page.getByRole("dialog", { name: "Add transaction" })).toHaveCount(0);
+}
+
+test.describe("Ledger feature workflows", () => {
+  test("creates expense, income and transfer transactions through the real form", async ({ page }) => {
+    await boot(page);
+    await addTransaction(page, "E2E groceries", 24.5, "expense");
+    await expect(page.getByText("E2E groceries", { exact: true })).toBeVisible();
+    await addTransaction(page, "E2E allowance", 80, "income");
+    await expect(page.getByText("E2E allowance", { exact: true })).toBeVisible();
+    await addTransaction(page, "E2E cash move", 15, "transfer");
+    await expect(page.getByText("E2E cash move", { exact: true })).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    expect(saved.entries.filter(item => item.title.startsWith("E2E "))).toHaveLength(4);
+    expect(saved.entries.find(item => item.title === "E2E cash move")?.type).toBe("transfer");
+  });
+
+  test("creates and edits savings goals and pots, including contribution controls and confirmation dialogs", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Goals");
+    await page.locator("summary").filter({ hasText: "Create a savings pot" }).click();
+    await page.getByLabel("Pot name").fill("E2E emergency pot");
+    await page.getByLabel("Target amount").fill("400");
+    await page.getByRole("button", { name: "Create pot" }).click();
+    await expect(page.getByText("E2E emergency pot", { exact: true })).toBeVisible();
+    await page.getByLabel("Amount for E2E emergency pot").fill("25");
+    await page.getByRole("button", { name: "Add money" }).click();
+    await expect(page.getByText(/25\.00/)).toBeVisible();
+
+    await page.locator("summary").filter({ hasText: "Create a savings goal" }).click();
+    await page.getByLabel("Goal name").fill("E2E study goal");
+    await page.getByLabel("Target amount").fill("600");
+    await page.getByRole("button", { name: "Create goal" }).click();
+    await expect(page.getByText("E2E study goal", { exact: true })).toBeVisible();
+
+    await page.getByTitle("Edit goal").click();
+    const editDialog = page.getByRole("dialog", { name: "Edit savings goal" });
+    await expect(editDialog).toBeVisible();
+    await editDialog.getByLabel("Savings goal name").fill("E2E revised goal");
+    await editDialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("E2E revised goal", { exact: true })).toBeVisible();
+
+    await page.getByTitle("Delete pot").click();
+    const confirmation = page.getByRole("dialog", { name: "Delete savings pot?" });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole("button", { name: "Keep pot" }).click();
+    await expect(page.getByText("E2E emergency pot", { exact: true })).toBeVisible();
+  });
+
+  test("creates recurring income and a subscription, then records their due items", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Recurring");
+    await page.locator("summary").filter({ hasText: "Add recurring transaction" }).click();
+    await page.locator("form.goal-create").getByLabel("Description").fill("E2E recurring income");
+    await page.locator("form.goal-create").getByLabel("Amount").fill("45");
+    await page.locator("form.goal-create").getByRole("button", { name: "Income" }).click();
+    await page.locator("form.goal-create").getByLabel("Next date").fill(today());
+    await page.locator("form.goal-create").getByRole("button", { name: "Create schedule" }).click();
+    await expect(page.getByText("E2E recurring income", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Record due transactions" }).click();
+    await expect(page.getByText(/Recurring transaction recorded|Recorded/)).toBeVisible();
+
+    await goTo(page, "Subscriptions");
+    await page.locator("summary").filter({ hasText: "Add subscription" }).click();
+    await page.locator("form.subscription-create").getByLabel("Service name").fill("E2E test service");
+    await page.locator("form.subscription-create").getByLabel("Price").fill("8.50");
+    await page.locator("form.subscription-create").getByLabel("Next billing date").fill(today());
+    await page.locator("form.subscription-create").getByRole("button", { name: "Add subscription" }).click();
+    await expect(page.getByText("E2E test service", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Record payment" }).click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    expect(saved.entries.some(item => item.title === "E2E test service" && item.subscriptionId)).toBe(true);
+    expect(saved.subscriptions[0].nextDate).not.toBe(today());
+  });
+
+  test("creates a custom reminder and a cash-flow scenario with an assumption", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Reminders");
+    await page.locator("summary").filter({ hasText: "My custom reminders" }).click();
+    await page.getByLabel("Title").fill("E2E electricity reminder");
+    await page.getByLabel("Due date").fill(today());
+    await page.getByRole("button", { name: "Add reminder" }).click();
+    await expect(page.getByText("E2E electricity reminder", { exact: true })).toBeVisible();
+
+    await goTo(page, "Planning");
+    await page.getByLabel("Scenario name").fill("E2E extra income");
+    await page.getByRole("button", { name: "Create scenario" }).click();
+    await page.getByLabel("Selected scenario").selectOption({ label: "E2E extra income" });
+    await page.getByLabel("Description").fill("E2E weekend work");
+    await page.getByLabel("Date").fill(today());
+    await page.getByLabel("Amount").fill("100");
+    await page.getByRole("button", { name: "Add assumption" }).click();
+    await expect(page.getByText("E2E weekend work", { exact: true })).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    expect(saved.reminders.some(item => item.title === "E2E electricity reminder")).toBe(true);
+    expect(saved.cashflowScenarios[0].items.some(item => item.title === "E2E weekend work")).toBe(true);
+  });
+
+  test("exports v2, imports a legacy v1 backup, and restores an on-device snapshot", async ({ page }, testInfo) => {
+    await boot(page);
+    await goTo(page, "Settings");
+    await page.locator("summary").filter({ hasText: "Data management centre" }).click();
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export backup file" }).click();
+    const download = await downloadPromise;
+    const exportedPath = testInfo.outputPath("ledger-export.json");
+    await download.saveAs(exportedPath);
+    const exported = JSON.parse(await readFile(exportedPath, "utf8"));
+    expect(exported.backupVersion).toBe(2);
+    expect(exported.entries.some(item => item.id === "feature-seed")).toBe(true);
+
+    const legacy = {
+      backupVersion: 1,
+      currency: "EUR",
+      entries: [{ id: "legacy-v1-entry", date: today(), type: "income", amount: 31, title: "E2E legacy import", category: "Gift", account: "cash" }]
+    };
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "ledger-v1-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(legacy))
+    });
+    const importDialog = page.getByRole("dialog", { name: "Confirm action" });
+    await expect(importDialog).toBeVisible();
+    await importDialog.getByRole("button", { name: "Import backup" }).click();
+    await expect(page.getByText(/Backup merged/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Create backup now" }).click();
+    await expect(page.getByText("On-device restore points")).toBeVisible();
+    await page.getByRole("button", { name: "Restore" }).first().click();
+    const restoreDialog = page.getByRole("dialog", { name: "Confirm action" });
+    await expect(restoreDialog).toBeVisible();
+    await restoreDialog.getByRole("button", { name: "Restore backup" }).click();
+    await expect(page.getByText("Backup restored")).toBeVisible();
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    expect(restored.entries.some(item => item.title === "E2E legacy import")).toBe(true);
+  });
+
+  test("edits remain available offline and persist after reconnection", async ({ page, context }) => {
+    await boot(page);
+    await page.evaluate(() => navigator.serviceWorker?.ready);
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
+    await context.setOffline(true);
+    await addTransaction(page, "E2E offline edit", 19.75);
+    await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
+    await context.setOffline(false);
+    await expect.poll(() => page.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
+      return data.entries?.some(item => item.title === "E2E offline edit") === true;
+    })).toBe(true);
+    await page.reload();
+    await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
+  });
+
+  test("renders a large transaction dataset in the actual interface", async ({ page }) => {
+    const entries = Array.from({ length: 2500 }, (_, index) => ({
+      id: "bulk-" + index, date: today(), type: "expense", amount: (index % 80) + 1,
+      title: "Bulk interface transaction " + index, category: "Everyday", account: index % 2 ? "card" : "cash"
+    }));
+    await boot(page, seedData({ entries }));
+    await goTo(page, "Transactions");
+    await expect(page.getByText("Bulk interface transaction 2499", { exact: true })).toBeVisible({ timeout: 20000 });
+    const count = await page.locator(".transaction").count();
+    expect(count).toBeGreaterThanOrEqual(2500);
+  });
+
+  test("runs accessibility checks across every major screen and an important dialog", async ({ page }) => {
+    await boot(page);
+    const screens = ["Overview", "Transactions", "Calendar", "Insights", "Goals", "Upcoming", "Recurring", "Subscriptions", "Reminders", "Planning", "Settings"];
+    const failures = [];
+    for (const screen of screens) {
+      await goTo(page, screen);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      failures.push(...results.violations
+        .filter(item => item.impact === "critical" || item.impact === "serious")
+        .map(item => ({ screen, id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
+    }
+    await goTo(page, "Transactions");
+    await page.getByRole("button", { name: "Add transaction" }).click();
+    const dialogResults = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    failures.push(...dialogResults.violations
+      .filter(item => item.impact === "critical" || item.impact === "serious")
+      .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
+    expect(failures, JSON.stringify(failures, null, 2)).toEqual([]);
+  });
+});
