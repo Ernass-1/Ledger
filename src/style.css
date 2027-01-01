@@ -91,3 +91,16 @@
 .chart-tooltip strong{font:700 12px Manrope}
 .chart-tooltip span{font-size:9px;color:#d0ddd3}
 @media(max-width:760px){.account-balances{margin-bottom:16px}.account-balances .stat-card{padding:14px 12px}.chart-tooltip{top:5px;left:7px}.history-chart{min-height:0}.history-chart svg{min-height:0}}
+
+
+/* Selectable balance chart series */
+.chart-choices{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0 12px}
+.chart-choices button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e8ebe5;background:#fff;color:#758078;border-radius:8px;padding:8px 11px;font-size:10px;font-weight:600}
+.chart-choices button.active{border-color:#cbd9ce;background:#f2f6f1;color:#315b40}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.legend-dot.total{background:#397653}.legend-dot.card{background:#4776b8}.legend-dot.cash{background:#c17a45}
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:4px 0 2px}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px;color:#758078;font-size:10px}
+.history-chart .chart-line{stroke-width:3}
+.history-chart .chart-point{stroke:#fff;stroke-width:1.5}
+@media(max-width:760px){.chart-choices{gap:6px}.chart-choices button{padding:8px 9px;font-size:10px}.chart-legend{gap:7px 11px}.chart-legend span{font-size:9px}}
