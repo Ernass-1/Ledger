@@ -254,3 +254,5 @@ footer{padding:20px 0 0}
 .recurring-detail span{font-size:10px;color:#879188;flex:1}
 .recurring-detail button{min-height:38px;padding:0 12px;font-size:10px}
 @media(max-width:760px){.recurring-detail{align-items:stretch;gap:9px}.recurring-detail span{flex-basis:100%}.recurring-detail button{width:100%;min-height:42px}}
+
+@media(max-width:760px){.mobile-nav{gap:0;padding-left:4px;padding-right:4px}.mobile-nav button{min-width:0;flex:1;font-size:8px;gap:3px}.mobile-nav button svg{width:17px;height:17px}.mobile-nav button span{white-space:nowrap;letter-spacing:-.2px}}
