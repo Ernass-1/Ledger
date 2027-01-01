@@ -354,18 +354,23 @@ export default function App() {
       const headers=(rows[0]||[]).map(value=>String(value||"").trim().toLowerCase());
       const required=["date","type","category","description","amount","account"];
       if(required.every(header=>headers.includes(header))) {
-        const col=name=>headers.indexOf(name), imported=[];
-        let rejected=0, empty=0;
+        const col=name=>headers.indexOf(name), imported=[], fingerprintCounts=new Map();
+        const stableHash=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0).toString(36);};
+        let rejected=0;
         rows.slice(1).forEach((row,index)=>{
-          if(!row||row.every(value=>value===null||value==="")){empty++;return;}
+          if(!row||row.every(value=>value===null||value===""))return;
           const date=dateFromCell(row[col("date")]),type=String(row[col("type")]||"").trim().toLowerCase();
           const amount=parseAmount(row[col("amount")]),account=String(row[col("account")]||"").trim().toLowerCase();
           const fromAccount=String(row[col("from account")]||"").trim().toLowerCase(),toAccount=String(row[col("to account")]||"").trim().toLowerCase();
           const validAccount=type==="transfer"?["card","cash"].includes(fromAccount)&&["card","cash"].includes(toAccount)&&fromAccount!==toAccount:["card","cash"].includes(account);
           if(!date||!["income","expense","transfer"].includes(type)||!Number.isFinite(amount)||amount<=0||!validAccount){rejected++;return;}
+          const category=String(row[col("category")]||"Other").trim().slice(0,160);
+          const title=String(row[col("description")]||"Imported transaction").trim().slice(0,500);
+          const fingerprint=[date,type,title.toLowerCase(),amount.toFixed(2),category.toLowerCase(),account||"card",fromAccount,toAccount].join("|");
+          const occurrence=fingerprintCounts.get(fingerprint)||0;
+          fingerprintCounts.set(fingerprint,occurrence+1);
           imported.push({
-            id:"ledger-import-"+(index+2)+"-"+date,date,type,category:String(row[col("category")]||"Other").trim().slice(0,160),
-            title:String(row[col("description")]||"Imported transaction").trim().slice(0,500),amount,
+            id:"ledger-import-"+stableHash(fingerprint)+"-"+occurrence,date,type,category,title,amount,
             account:account||"card",fromAccount,toAccount,note:"Imported from Ledger spreadsheet",createdAt:Date.now()+index
           });
         });
@@ -381,7 +386,7 @@ export default function App() {
         if(index===0&&typeof row?.[0]==="string"&&!dateFromCell(row[0])) return;
         if(!row||row.every(value=>value===null||value===""))return;
         const date=dateFromCell(row[0]),card=numberOrNull(row[1]),cash=numberOrNull(row[2]);
-        if(!date||((card===null||!Number.isFinite(card))&&(cash===null||!Number.isFinite(cash)))){rejected++;return;}
+        if(!date||((card===null||!Number.isFinite(card))&&(cash===null||!Number.isFinite(cash)))||(card!==null&&!Number.isFinite(card))||(cash!==null&&!Number.isFinite(cash))){rejected++;return;}
         const current={card:Number.isFinite(card)?card:(previous?.card||0),cash:Number.isFinite(cash)?cash:(previous?.cash||0)};
         const addRecord=(amount,title,category)=>{
           if(Math.abs(amount)<0.005)return;
