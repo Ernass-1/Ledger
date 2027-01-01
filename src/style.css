@@ -147,3 +147,7 @@
 .goal-create label{display:block;margin-top:14px}
 .goal-create .submit{width:100%;margin-top:18px}
 @media(max-width:760px){.goal-card{padding:15px 0}.goal-values strong{font-size:18px}.goal-contribute{flex-direction:column}.goal-contribute .secondary{min-height:40px}}
+
+.budget-status{display:inline-block;margin-left:7px;font-style:normal;font-size:9px;font-weight:700}
+.budget-status.near{color:#b27a39}
+.budget-status.over{color:#b45f50}
