@@ -336,3 +336,55 @@ footer{padding:20px 0 0}
 .theme-dark .budget-status.near{color:#e1b66f}
 .theme-dark .budget-status.over{color:#e49a8c}
 @media(max-width:760px){.theme-picker button{flex:1;justify-content:center;min-height:46px}}
+
+
+/* Cleaner dark-mode pages: Goals, Recurring and Settings */
+.theme-dark.tab-goals .monthly-panel,
+.theme-dark.tab-goals .settings-card,
+.theme-dark.tab-goals .goal-card,
+.theme-dark.tab-recurring .monthly-panel,
+.theme-dark.tab-recurring .settings-card,
+.theme-dark.tab-recurring .goal-card,
+.theme-dark.tab-settings .settings-card{
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.theme-dark.tab-goals .monthly-panel,
+.theme-dark.tab-recurring .monthly-panel,
+.theme-dark.tab-settings .settings-card{padding-left:0;padding-right:0}
+.theme-dark.tab-goals .goal-card,
+.theme-dark.tab-recurring .goal-card{padding:18px 0;border-bottom:1px solid #354139;border-radius:0}
+.theme-dark.tab-goals .goal-card:last-child,
+.theme-dark.tab-recurring .goal-card:last-child{border-bottom:0}
+.theme-dark.tab-goals .goal-create,
+.theme-dark.tab-recurring .goal-create{margin-top:22px;padding-top:22px;border-top:1px solid #354139}
+.theme-dark.tab-goals input,
+.theme-dark.tab-recurring input,
+.theme-dark.tab-settings input,
+.theme-dark.tab-goals select,
+.theme-dark.tab-recurring select,
+.theme-dark.tab-settings select{
+  color:#e4ece5;
+  background:#202923;
+  border-color:#46564a;
+  color-scheme:dark;
+}
+.theme-dark.tab-goals .amount-input,
+.theme-dark.tab-recurring .amount-input,
+.theme-dark.tab-settings .amount-input{
+  background:#202923;
+  border-color:#46564a;
+}
+.theme-dark.tab-goals .amount-input input,
+.theme-dark.tab-recurring .amount-input input,
+.theme-dark.tab-settings .amount-input input{background:transparent}
+.theme-dark.tab-goals input::placeholder,
+.theme-dark.tab-recurring input::placeholder,
+.theme-dark.tab-settings input::placeholder{color:#819087}
+.theme-dark.tab-settings .danger-zone{border-top:1px solid #57403b}
+@media(max-width:760px){
+ .theme-dark.tab-goals .monthly-panel,
+ .theme-dark.tab-recurring .monthly-panel,
+ .theme-dark.tab-settings .settings-card{padding-left:0;padding-right:0}
+}
