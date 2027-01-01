@@ -119,7 +119,7 @@ test("sequential edits stay synchronized across two open tabs", async ({ page, c
 
 test("desktop navigation exposes the current page consistently", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "The mobile project checks the More menu separately.");
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const navigation = page.locator(".sidebar-nav");
   await expect(navigation).toBeVisible();
