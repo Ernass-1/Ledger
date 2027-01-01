@@ -65,7 +65,7 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText("E2E emergency pot", { exact: true })).toBeVisible();
     await page.getByLabel("Amount for E2E emergency pot").fill("25");
     await page.getByRole("button", { name: "Add money" }).click();
-    await expect(page.getByText(/25\.00/)).toBeVisible();
+    await expect(page.getByText(/25\.00/).first()).toBeVisible();
 
     await page.locator("summary").filter({ hasText: "Create a savings goal" }).click();
     const goalForm = page.locator("details").filter({ has: page.locator("summary", { hasText: "Create a savings goal" }) }).locator("form");
@@ -106,7 +106,7 @@ test.describe("Ledger feature workflows", () => {
     await page.locator("form.subscription-create").getByLabel("Service name").fill("E2E test service");
     await page.locator("form.subscription-create").getByLabel("Price").fill("8.50");
     await page.locator("form.subscription-create").getByLabel("Next billing date").fill(today());
-    await page.locator("form.subscription-create").getByRole("button", { name: "Add subscription" }).click();
+    await page.locator("form.subscription-create").getByRole("button", { name: "Save subscription" }).click();
     await expect(page.getByText("E2E test service", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Record payment" }).click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
