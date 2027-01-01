@@ -52,10 +52,7 @@ export const loadLedgerStorage = async fallbackData => {
     } catch {}
     return { data: stored.data, backend: "indexeddb", migrated: false };
   }
-  const updatedAt = Math.max(Date.now(), localUpdatedAt + 1);
-  await writePrimary(fallbackData, updatedAt);
-  try { localStorage.setItem(META_KEY, String(updatedAt)); } catch {}
-  return { data: fallbackData, backend: "indexeddb", migrated: !stored };
+  return { data: fallbackData, backend: "indexeddb", migrated: !stored, needsWrite: true };
 };
 
 export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
