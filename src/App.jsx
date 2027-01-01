@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import CloudBackups from "./CloudBackups.jsx";
 import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById } from "./ledgerCore.js";
+import { loadLedgerStorage, persistLedgerStorage } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -21,6 +22,18 @@ const escapeHTML = value => String(value??"").replace(/[&<>"\']/g,char=>({"&":"&
 
 export default function App() {
   const [data,setData] = useState(read);
+  const [storageMode,setStorageMode] = useState("checking");
+  const storageWriteVersion = useRef(0);
+  useEffect(() => {
+    let active = true;
+    const startingVersion = storageWriteVersion.current;
+    loadLedgerStorage(read()).then(result => {
+      if (!active || storageWriteVersion.current !== startingVersion) return;
+      setData(result.data);
+      setStorageMode(result.backend);
+    }).catch(() => { if (active) setStorageMode("local"); });
+    return () => { active = false; };
+  }, []);
   const [autoBackups,setAutoBackups] = useState(readAutoBackups);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
@@ -104,7 +117,7 @@ export default function App() {
       const snapshotIndex=netWorthSnapshots.findIndex(item=>item.date===snapshot.date);
       if(snapshotIndex>=0)netWorthSnapshots[snapshotIndex]=snapshot;else netWorthSnapshots.push(snapshot);
       const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:netWorthSnapshots.slice(-730)};
-      localStorage.setItem(KEY,JSON.stringify(complete));setData(complete);setSaveState("saved");return true;
+      localStorage.setItem(KEY,JSON.stringify(complete));setData(complete);setSaveState("saved");storageWriteVersion.current+=1;const writeVersion=storageWriteVersion.current,updatedAt=Date.now()+writeVersion;persistLedgerStorage(complete,updatedAt).then(()=>{if(storageWriteVersion.current===writeVersion)setStorageMode("indexeddb");}).catch(()=>{if(storageWriteVersion.current===writeVersion){setStorageMode("local");setNotice("Saved in browser storage, but the IndexedDB copy could not be updated.");}});return true;
     } catch { setSaveState("error");setNotice("Could not save: device storage may be full or unavailable. Your current screen data has not been changed.");return false; }
   };
   const createAutoBackup = () => {
