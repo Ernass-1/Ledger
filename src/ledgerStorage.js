@@ -31,10 +31,20 @@ const readPrimary = async db => new Promise((resolve, reject) => {
 
 const writePrimary = async (data, updatedAt) => {
   const db = await openDatabase();
-  await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
-    transaction.objectStore(STORE_NAME).put({ id: PRIMARY_KEY, data, updatedAt });
-    transaction.oncomplete = resolve;
+    const store = transaction.objectStore(STORE_NAME);
+    let written = false;
+    const currentRequest = store.get(PRIMARY_KEY);
+    currentRequest.onsuccess = () => {
+      const current = currentRequest.result;
+      // IndexedDB serializes readwrite transactions across tabs. Reject a late
+      // write from an older tab instead of replacing a newer committed snapshot.
+      if (current && Number(current.updatedAt) > Number(updatedAt)) return;
+      store.put({ id: PRIMARY_KEY, data, updatedAt });
+      written = true;
+    };
+    transaction.oncomplete = () => resolve(written);
     transaction.onerror = () => reject(transaction.error || new Error("Could not write IndexedDB"));
     transaction.onabort = () => reject(transaction.error || new Error("IndexedDB write was aborted"));
   });
@@ -57,9 +67,11 @@ export const loadLedgerStorage = async fallbackData => {
 
 export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
   const task = writeQueue.then(async () => {
-    await writePrimary(data, updatedAt);
-    try { localStorage.setItem(META_KEY, String(updatedAt)); } catch {}
-    return true;
+    const written = await writePrimary(data, updatedAt);
+    if (written) {
+      try { localStorage.setItem(META_KEY, String(updatedAt)); } catch {}
+    }
+    return written;
   });
   writeQueue = task.catch(() => {});
   return task;
