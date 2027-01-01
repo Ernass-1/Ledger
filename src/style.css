@@ -573,3 +573,16 @@ footer{padding:20px 0 0}
 .theme-dark .smart-insight-label{color:#93a297}
 .theme-dark .smart-insight>span:last-child{color:#aab8ad}
 @media(max-width:600px){.smart-insight-list{grid-template-columns:1fr}.smart-insight{padding:12px}}
+
+
+/* Per-category budget rollover */
+.rollover-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.rollover-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e8ebe6;border-radius:8px;cursor:pointer}
+.rollover-settings label>span{display:grid;gap:4px;min-width:0}
+.rollover-settings strong{font-size:12px}
+.rollover-settings small{font-size:10px;color:#89918a}
+.rollover-settings input{width:18px;height:18px;accent-color:#397653;flex-shrink:0}
+.budget-rollover-note{display:block;margin:4px 0 7px;color:#728477;font-size:10px}
+.theme-dark .rollover-settings label{border-color:#34443a}
+.theme-dark .rollover-settings small,.theme-dark .budget-rollover-note{color:#9aa99e}
+@media(max-width:600px){.rollover-settings{grid-template-columns:1fr}.rollover-settings label{min-height:48px}}
