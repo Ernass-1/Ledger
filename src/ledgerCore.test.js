@@ -35,7 +35,7 @@ test("validates nested financial records and rejects invalid amounts and dates",
   assert.equal(validateLedgerBackup({...base,peopleBalances:[{...base.peopleBalances[0],direction:"unknown"}]}).valid,false);
 });
 test("backup JSON round-trip and record restoration preserve supported data",()=>{
-  const backup={entries:[{id:"x",date:"2025-03-01",type:"income",amount:100}],goals:[{id:"g",name:"Trip",current:20}],pots:[{id:"p",name:"Buffer",balance:40}],templates:[{id:"t",name:"Bus"}]};
+  const backup={entries:[{id:"x",date:"2025-03-01",type:"income",amount:100}],goals:[{id:"g",name:"Trip",target:500,current:20}],pots:[{id:"p",name:"Buffer",target:200,balance:40}],templates:[{id:"t",name:"Bus"}]};
   const restored=JSON.parse(JSON.stringify(backup));
   assert.equal(validateLedgerBackup(restored).valid,true);
   assert.deepEqual(mergeRecordsById([{id:"g",name:"Old"}],restored.goals),restored.goals);
