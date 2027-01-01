@@ -121,12 +121,12 @@ test("desktop navigation exposes the current page consistently", async ({ page }
   test.skip(testInfo.project.name !== "desktop-chromium", "The mobile project checks the More menu separately.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const navigation = page.locator(".sidebar-nav");
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
   await expect(navigation).toBeVisible();
   const buttons = navigation.locator("button");
-  const count = await buttons.count();
-  expect(count).toBeGreaterThan(5);
-  for (let index = 0; index < count; index += 1) {
+  await expect(buttons).toHaveCount(6);
+  // Ledger intentionally uses its compact bottom navigation at desktop and mobile widths.
+  for (let index = 0; index < 5; index += 1) {
     const button = buttons.nth(index);
     await button.click();
     await expect(button).toHaveAttribute("aria-current", "page");
