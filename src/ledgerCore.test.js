@@ -54,6 +54,12 @@ test("offline worker has navigation fallback and runtime asset caching; CSS incl
   assert.match(css,/@media\(max-width:390px\)/);
 });
 
+test("validates named cash-flow scenarios and their future assumptions",()=>{
+  const base={entries:[],cashflowScenarios:[{id:"s1",name:"More income",items:[{id:"i1",title:"Weekend work",date:"2027-02-01",type:"income",amount:250},{id:"i2",title:"Trip",date:"2027-02-10",type:"expense",amount:80}]}]};
+  assert.equal(validateLedgerBackup(base).valid,true);
+  assert.equal(validateLedgerBackup({...base,cashflowScenarios:[{...base.cashflowScenarios[0],items:[{title:"Bad date",date:"2027-02-30",type:"expense",amount:20}]}]}).valid,false);
+  assert.equal(validateLedgerBackup({...base,cashflowScenarios:[{...base.cashflowScenarios[0],items:[{title:"Bad type",date:"2027-02-10",type:"transfer",amount:20}]}]}).valid,false);
+});
 test("validates historical snapshots, reminders and planned cashflow records",()=>{
   const base={entries:[],budgetSnapshots:[{month:"2027-01",budgets:{Food:120}}],netWorthSnapshots:[{date:"2027-01-02",value:1500}],reminders:[{id:"r1",title:"Electricity bill",date:"2027-01-10",amount:45,done:false}],plannedCashflow:[{id:"p1",title:"Pay day",date:"2027-01-15",type:"income",amount:500}]};
   assert.equal(validateLedgerBackup(base).valid,true);
