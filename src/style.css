@@ -104,3 +104,10 @@
 .history-chart .chart-line{stroke-width:3}
 .history-chart .chart-point{stroke:#fff;stroke-width:1.5}
 @media(max-width:760px){.chart-choices{gap:6px}.chart-choices button{padding:8px 9px;font-size:10px}.chart-legend{gap:7px 11px}.chart-legend span{font-size:9px}}
+
+
+/* Transaction editing controls */
+.edit-btn,.delete-btn{width:30px;height:32px;display:grid;place-items:center;flex:none;border:0;border-radius:7px;background:transparent;color:#89968c;padding:0}
+.edit-btn:hover,.edit-btn:focus-visible{background:#edf3ee;color:#315b40}
+.delete-btn:hover,.delete-btn:focus-visible{background:#f8efec;color:#ad735e}
+@media(max-width:760px){.edit-btn,.delete-btn{opacity:1;width:29px;min-width:29px}}
