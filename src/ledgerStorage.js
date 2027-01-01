@@ -55,7 +55,7 @@ export const loadLedgerStorage = async fallbackData => {
   const stored = await readPrimary(db);
   let localUpdatedAt = 0;
   try { localUpdatedAt = Number(localStorage.getItem(META_KEY)) || 0; } catch {}
-  if (stored?.data && (localUpdatedAt === 0 || stored.updatedAt > localUpdatedAt)) {
+  if (stored?.data && (localUpdatedAt === 0 || stored.updatedAt >= localUpdatedAt)) {
     try {
       localStorage.setItem("ledger.data.v1", JSON.stringify(stored.data));
       localStorage.setItem(META_KEY, String(stored.updatedAt));
