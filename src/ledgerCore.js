@@ -43,11 +43,38 @@ export const calculateFinancialSummary = entries => {
       continue;
     }
     const sign = entry.type === "income" ? 1 : entry.type === "expense" ? -1 : 0;
-    if (entry.account === "card" || entry.category === "Card" || /opening card balance/i.test(entry.title || "")) summary.cardBalance += sign * amount;
-    if (entry.account === "cash" || entry.category === "Cash" || /opening cash balance/i.test(entry.title || "")) summary.cashBalance += sign * amount;
+    // Explicit account wins. Category/title inference is only for legacy records
+    // that predate the account field, preventing one entry entering both balances.
+    const account = ["card", "cash"].includes(entry.account)
+      ? entry.account
+      : entry.category === "Card" || /opening card balance/i.test(entry.title || "")
+        ? "card"
+        : entry.category === "Cash" || /opening cash balance/i.test(entry.title || "")
+          ? "cash" : null;
+    if (account === "card") summary.cardBalance += sign * amount;
+    if (account === "cash") summary.cashBalance += sign * amount;
   }
   return summary;
 };
+
+export const isRecurringOccurrenceRecorded = (entries, schedule, date, recurringId) => {
+  const amount = Math.round(Number(schedule.amount) * 100);
+  const title = String(schedule.title || "").trim().toLowerCase();
+  const category = String(schedule.category || "").trim().toLowerCase();
+  const account = schedule.account || "card";
+  const note = String(schedule.note || "Recurring transaction").trim();
+  return (entries || []).some(entry => {
+    if (entry.date !== date || entry.type !== (schedule.type || "expense") ||
+        Math.round(Number(entry.amount) * 100) !== amount) return false;
+    if (entry.recurringId === recurringId && entry.scheduledDate === date) return true;
+    if (entry.recurringId || entry.subscriptionId) return false;
+    return String(entry.title || "").trim().toLowerCase() === title &&
+      String(entry.category || "").trim().toLowerCase() === category &&
+      (entry.account || "card") === account &&
+      String(entry.note || "").trim() === note;
+  });
+};
+
 export const calculateNetWorth = ({ cardBalance = 0, cashBalance = 0, assets = [], liabilities = [], peopleBalances = [] }) => {
   const assetTotal = assets.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const liabilityTotal = liabilities.reduce((sum, item) => sum + Number(item.amount || 0), 0);
