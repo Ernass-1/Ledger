@@ -188,7 +188,7 @@ export default function App() {
     const unusual=monthEntries.filter(e=>e.type==="expense").map(e=>{const values=baseline[e.category||"Other"]||[];const average=values.length?values.reduce((sum,n)=>sum+n,0)/values.length:0;return {...e,baselineCount:values.length,baselineAverage:average};}).filter(e=>e.baselineCount>=3&&e.amount>=e.baselineAverage*2).sort((a,b)=>b.amount-a.amount).slice(0,3);
     return {categoryChanges,unusual,topCategory:expenseByCategory[0]||null};
   },[data.entries,monthKey,previousMonthKey]);
-  const budgetCategories = [...new Set([...categoryOptions.expense,...Object.keys(data.budgets||{}),...data.entries.filter(e=>e.type==="expense").map(e=>e.category||"Other")])].sort((a,b)=>a.localeCompare(b));
+  const budgetCategories = [...new Set([...expenseCategories,...(data.categories?.expense||[]),...Object.keys(data.budgets||{}),...data.entries.filter(e=>e.type==="expense").map(e=>e.category||"Other")])].sort((a,b)=>a.localeCompare(b));
   const budgetRows = budgetCategories.filter(category=>Number(data.budgets?.[category])>0).map(category=>{const baseBudget=Number(data.budgets[category]),previousSpent=previousMonthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0),rollover=data.budgetRollover?.[category]===true?Math.max(0,baseBudget-previousSpent):0;return {category,baseBudget,rollover,budget:baseBudget+rollover,spent:monthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0)};}).sort((a,b)=>b.spent/b.budget-a.spent/a.budget);
   const balanceHistory = useMemo(() => {
     const ordered = [...data.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
@@ -300,13 +300,27 @@ export default function App() {
   const importData = async file => {
     try {
       if (file.name.toLowerCase().endsWith(".json")) {
+        if(file.size>20*1024*1024)throw Error("Backup is larger than the 20 MB import limit");
         const x=JSON.parse(await file.text());
-        if(!Array.isArray(x.entries) || !x.entries.every(e=>e&&typeof e==="object"&&typeof e.date==="string"&&Number.isFinite(Number(e.amount))&&["income","expense","transfer"].includes(e.type))) throw Error("Invalid backup: transaction data is missing or malformed");
-        const fingerprint = e => [e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||"")].join("|");
+        if(!x||typeof x!=="object"||Array.isArray(x)||!Array.isArray(x.entries))throw Error("Invalid backup: expected a Ledger backup containing a transactions array");
+        const validTransaction=e=>e&&typeof e==="object"&&!Array.isArray(e)&&validISODate(e.date)&&["income","expense","transfer"].includes(e.type)&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(e.title===undefined||typeof e.title==="string")&&(e.category===undefined||typeof e.category==="string")&&(e.note===undefined||typeof e.note==="string")&&(e.tags===undefined||Array.isArray(e.tags)&&e.tags.every(tag=>typeof tag==="string"));
+        if(!x.entries.every(validTransaction))throw Error("Invalid backup: one or more transactions have an invalid date, type, amount or field");
+        const arrayFields=["goals","pots","recurring","assets","liabilities","peopleBalances","subscriptions"];
+        for(const field of arrayFields)if(x[field]!==undefined&&(!Array.isArray(x[field])||!x[field].every(v=>v&&typeof v==="object"&&!Array.isArray(v))))throw Error("Invalid backup: "+field+" must be a list of records");
+        if(x.budgets!==undefined&&(!x.budgets||typeof x.budgets!=="object"||Array.isArray(x.budgets)||Object.values(x.budgets).some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0))))throw Error("Invalid backup: budget values must be non-negative numbers");
+        if(x.categories!==undefined&&(!x.categories||typeof x.categories!=="object"||Array.isArray(x.categories)||["income","expense"].some(type=>x.categories[type]!==undefined&&(!Array.isArray(x.categories[type])||!x.categories[type].every(v=>typeof v==="string")))))throw Error("Invalid backup: category lists are malformed");
+        const fingerprint=e=>[e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||""),String(e.note||"").trim()].join("|");
         const existingIds=new Set(data.entries.map(e=>e.id).filter(Boolean));
-        const existingFingerprints=new Set(data.entries.map(fingerprint));
-        const unique=x.entries.filter(e=>{const key=fingerprint(e);if((e.id&&existingIds.has(e.id))||existingFingerprints.has(key))return false;if(e.id)existingIds.add(e.id);existingFingerprints.add(key);return true;});
-        const duplicateCount=x.entries.length-unique.length;
+        const existingLegacyCounts=new Map();
+        data.entries.filter(e=>!e.id).forEach(e=>{const key=fingerprint(e);existingLegacyCounts.set(key,(existingLegacyCounts.get(key)||0)+1);});
+        const seenImportIds=new Set();
+        let duplicateCount=0;
+        const unique=x.entries.filter(e=>{
+          if(e.id){if(existingIds.has(e.id)||seenImportIds.has(e.id)){duplicateCount++;return false;}seenImportIds.add(e.id);return true;}
+          const key=fingerprint(e),count=existingLegacyCounts.get(key)||0;
+          if(count>0){existingLegacyCounts.set(key,count-1);duplicateCount++;return false;}
+          existingLegacyCounts.set(key,0);return true;
+        });
         const summary="Backup contains "+x.entries.length+" transactions. "+unique.length+" are new and "+duplicateCount+" already exist.\n\nImport only new transactions and merge settings/goals? Choose Cancel to leave everything unchanged.";
         if(!confirm(summary)) return;
         const mergeById=(current,incoming)=>{const map=new Map((current||[]).map(v=>[v.id||JSON.stringify(v),v]));(incoming||[]).forEach(v=>map.set(v.id||JSON.stringify(v),v));return [...map.values()];};
