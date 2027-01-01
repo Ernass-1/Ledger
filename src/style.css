@@ -947,3 +947,24 @@ footer{padding:20px 0 0}
 .theme-dark .dashboard-layout-picker button{border-color:#39473d}
 .theme-dark .dashboard-layout-picker button.active{background:#263b2d;color:#b8dfc1}
 @media(max-width:600px){.dashboard-layout-grid{grid-template-columns:1fr}.dashboard-layout-picker{align-items:flex-start;flex-direction:column}.dashboard-order-controls button{min-width:38px;min-height:38px}}
+
+
+/* Month-end balance projection */
+.month-end-forecast{border-color:#dfe9df;background:linear-gradient(135deg,#f7faf6,#fff)}
+.month-end-forecast .section-head>strong{font:800 21px Manrope,sans-serif;white-space:nowrap}
+.month-end-forecast-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0 12px}
+.month-end-forecast-grid>div{min-width:0;padding:12px;border:1px solid #e8eee7;border-radius:10px;background:rgba(255,255,255,.82)}
+.month-end-forecast-grid span{display:block;color:#879188;font-size:10px;line-height:1.4;margin-bottom:7px}
+.month-end-forecast-grid strong{display:block;color:#3e4c41;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.month-end-forecast .forecast-note{margin:10px 0 0;color:#879188;font-size:10px;line-height:1.55}
+.theme-dark .month-end-forecast{background:linear-gradient(135deg,#243329,#202d25);border-color:#35483a}
+.theme-dark .month-end-forecast-grid>div{background:#202d25;border-color:#35443a}
+.theme-dark .month-end-forecast-grid span,.theme-dark .month-end-forecast .forecast-note{color:#aab8ac}
+.theme-dark .month-end-forecast-grid strong{color:#e0e9e1}
+@media(max-width:600px){
+ .month-end-forecast .section-head{align-items:flex-start;flex-direction:column}
+ .month-end-forecast .section-head>strong{font-size:19px}
+ .month-end-forecast-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .month-end-forecast-grid>div{padding:10px 8px}
+ .month-end-forecast-grid strong{font-size:11px}
+}
