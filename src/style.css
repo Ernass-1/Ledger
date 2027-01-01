@@ -561,3 +561,15 @@ footer{padding:20px 0 0}
 .theme-dark .pot-actions input{background:#202923;border-color:#46564a;color:#e4ece5;color-scheme:dark}
 .theme-dark .pot-actions b{color:#a7b3aa}
 @media(max-width:600px){.pot-actions{display:grid;grid-template-columns:1fr 1fr}.pot-actions input{width:100%;grid-column:1/-1;min-height:42px}.pot-actions button{width:100%;min-height:42px}.pot-actions b{grid-column:1/-1;margin:0;text-align:right}}
+
+
+/* Smart spending observations */
+.smart-insight-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.smart-insight{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:13px;border:1px solid #e8ebe6;border-radius:9px}
+.smart-insight-label{font-size:10px;color:#89918a;font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+.smart-insight strong{font:700 14px Manrope,sans-serif;overflow-wrap:anywhere}
+.smart-insight>span:last-child{font-size:11px;line-height:1.45;color:#6f7b72}
+.theme-dark .smart-insight{border-color:#34443a}
+.theme-dark .smart-insight-label{color:#93a297}
+.theme-dark .smart-insight>span:last-child{color:#aab8ad}
+@media(max-width:600px){.smart-insight-list{grid-template-columns:1fr}.smart-insight{padding:12px}}
