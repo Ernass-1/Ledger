@@ -409,3 +409,6 @@ footer{padding:20px 0 0}
 @media(max-width:760px){.backup-row{padding:13px 0}.backup-row button{min-height:40px}}
 
 .cloud-backup-card h3{display:flex;align-items:center;gap:8px}.cloud-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.cloud-head h3{margin:0}.cloud-signin{display:grid;gap:12px}.cloud-signin label{display:grid;gap:7px;font-size:12px;font-weight:600}.cloud-signin input{min-height:44px;padding:10px 12px;border:1px solid #e3e7e0;border-radius:9px;background:#fff;color:#35443a;font:inherit}.cloud-signin button,.cloud-manual{min-height:44px}.cloud-manual{width:100%;justify-content:center}.theme-dark .cloud-signin input{background:#19211c;border-color:#3a473e;color:#e0e8e1}
+
+.backup-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.backup-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px}.backup-actions .danger{color:#a34848;border-color:#e7caca}.theme-dark .backup-actions .danger{color:#e6a3a3;border-color:#674343}
+@media(max-width:420px){.backup-row{align-items:flex-start;flex-direction:column}.backup-actions{width:100%;justify-content:flex-start}.backup-actions button{flex:1}}
