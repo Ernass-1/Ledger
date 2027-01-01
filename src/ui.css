@@ -580,3 +580,26 @@ article small,
 }
 .chart-empty { color: #475569; }
 .theme-dark .chart-empty { color: #c1cbd6; }
+
+
+/* Final WCAG contrast fixes for labels and secondary copy */
+.chart-note,.month-net,.month-bars > div > span,
+.calendar-heat-legend > span,.calendar-heat-legend > small,
+.upcoming-stats > div > span,
+article > small,
+.amount-input > span,
+label .optional,
+.chart-choices button > span,
+button[type="button"] > span {
+  color: #334155 !important;
+}
+.theme-dark .chart-note,.theme-dark .month-net,.theme-dark .month-bars > div > span,
+.theme-dark .calendar-heat-legend > span,.theme-dark .calendar-heat-legend > small,
+.theme-dark .upcoming-stats > div > span,
+.theme-dark article > small,
+.theme-dark .amount-input > span,
+.theme-dark label .optional,
+.theme-dark .chart-choices button > span,
+.theme-dark button[type="button"] > span {
+  color: #e2e8f0 !important;
+}
