@@ -631,3 +631,45 @@ footer{padding:20px 0 0}
   .calendar-scheduled-value{align-items:flex-end;flex-direction:column;gap:6px}
   .calendar-scheduled-value button{min-height:36px}
 }
+
+
+/* Cleaner mobile-first spacing and customizable dashboard */
+.content{max-width:980px;padding:26px 30px 110px}
+.page-head{gap:16px;margin-bottom:22px}
+.page-head h1{letter-spacing:-.035em}
+.page-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.dashboard-customize-btn{min-height:42px;display:inline-flex;align-items:center;gap:7px}
+.dashboard-customize-btn.active{background:#edf3ee;border-color:#cbd9ce;color:#315b40}
+.dashboard-editor{padding:17px 18px;margin:0 0 18px;border:1px solid #e5eae4;border-radius:13px;background:#fbfcfa}
+.dashboard-widget-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.dashboard-widget-options label,.dashboard-density{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 12px;border:1px solid #e8ebe6;border-radius:9px;background:#fff;font-size:12px;color:#526057}
+.dashboard-widget-options input,.dashboard-density input{width:18px;height:18px;accent-color:#397653;flex:none}
+.dashboard-density{margin:8px 0 12px}
+.dashboard-density span{display:grid;gap:3px}
+.dashboard-density strong{font-size:12px;color:#35443a}
+.dashboard-density small{font-size:10px;color:#89918a}
+.dashboard-content>section{margin-bottom:16px}
+.dashboard-content .balance-card{padding:23px 25px;border-radius:15px}
+.dashboard-content .history-panel,.dashboard-content .monthly-panel,.dashboard-content .transactions-section{padding:20px;border-radius:13px}
+.dashboard-content .section-head{margin-bottom:14px}
+.dashboard-compact .balance-card{padding:17px 20px}
+.dashboard-compact .history-panel,.dashboard-compact .monthly-panel,.dashboard-compact .transactions-section{padding:14px}
+.dashboard-compact .dashboard-content>section{margin-bottom:10px}
+.theme-dark .dashboard-editor{background:#1c2420;border-color:#34443a}
+.theme-dark .dashboard-widget-options label,.theme-dark .dashboard-density{background:#202923;border-color:#34443a;color:#c3cec5}
+.theme-dark .dashboard-density strong{color:#e1e9e2}
+.theme-dark .dashboard-density small{color:#9aa99e}
+.theme-dark .dashboard-customize-btn.active{background:#294533;border-color:#45634d;color:#c3dec8}
+@media(max-width:760px){
+ .content{padding:20px 14px 104px}
+ .page-head{align-items:flex-start;gap:10px;margin-bottom:16px}
+ .page-head h1{font-size:25px}
+ .page-head-actions{width:100%;display:grid;grid-template-columns:auto 1fr}
+ .page-head-actions .primary,.page-head-actions .dashboard-customize-btn{min-height:43px;justify-content:center;padding:0 10px}
+ .dashboard-editor{padding:14px;margin-bottom:13px}
+ .dashboard-widget-options{grid-template-columns:1fr;gap:6px}
+ .dashboard-widget-options label,.dashboard-density{min-height:48px}
+ .dashboard-content .balance-card{padding:20px}
+ .dashboard-content .history-panel,.dashboard-content .monthly-panel,.dashboard-content .transactions-section{padding:15px}
+ .dashboard-content>section{margin-bottom:12px}
+}
