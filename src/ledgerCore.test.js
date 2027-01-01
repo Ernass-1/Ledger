@@ -45,9 +45,11 @@ test("backup JSON round-trip and record restoration preserve supported data",()=
 test("offline worker has navigation fallback and runtime asset caching; CSS includes mobile breakpoints",()=>{
   const worker=readFileSync(new URL("../public/sw.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("./style.css",import.meta.url),"utf8");
-  assert.match(worker,/event\.request\.mode === "navigate"/);
-  assert.ok(worker.includes('.catch(() => caches.match("./"))'));
-  assert.match(worker,/cache\.put\(event\.request, copy\)/);
+  assert.match(worker,/request\.method !== "GET"/);
+  assert.match(worker,/API_PATHS\.some/);
+  assert.match(worker,/request\.mode === "navigate"/);
+  assert.match(worker,/STATIC_FILE\.test/);
+  assert.match(worker,/cache\.put\(request, response\.clone\(\)\)/);
   assert.match(css,/@media\(max-width:760px\)/);
   assert.match(css,/@media\(max-width:390px\)/);
 });
