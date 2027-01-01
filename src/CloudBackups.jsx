@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Cloud, CloudUpload, LogOut, Check, Download, Trash2 } from "lucide-react";
 import { validateLedgerBackup } from "./ledgerCore.js";
+import { cloudBackupRetryDelay, pruneCloudBackups } from "./cloudBackupUtils.js";
 
 // Only a publishable/anon key belongs in this browser client. RLS scopes rows to auth.uid().
 const url = import.meta.env.VITE_SUPABASE_URL || "https://vknfzovucjburprkxdds.supabase.co";
@@ -16,7 +17,13 @@ export default function CloudBackups({ data, onRestore }) {
   const [backups,setBackups] = useState([]);
   const [lastSync,setLastSync] = useState("");
   const [ready,setReady] = useState(false);
+  const [pendingConfirmation,setPendingConfirmation] = useState(null);
   const inFlight = useRef(false);
+  const latestData = useRef(data);
+  const retryTimer = useRef(null);
+  const retryCount = useRef(0);
+  const pendingAuto = useRef(false);
+  latestData.current = data;
   const mounted = useRef(true);
   const currentUser = session?.user?.id;
 
@@ -87,41 +94,60 @@ export default function CloudBackups({ data, onRestore }) {
     }
   };
 
-  const saveCloudBackup = async (automatic=false) => {
+  const saveCloudBackup = async (automatic=false, snapshot=latestData.current) => {
     const userId=currentUser;
-    if(!client || !userId || inFlight.current) return false;
+    if(!client || !userId) return false;
+    if(inFlight.current) {
+      if(automatic) pendingAuto.current=true;
+      return false;
+    }
     inFlight.current=true;setBusy(true);setMessage("");
     try {
-      const payload={...data,backupVersion:2,app:"Ledger",exportedAt:new Date().toISOString()};
+      const payload={...snapshot,backupVersion:2,app:"Ledger",exportedAt:new Date().toISOString()};
       const validation=validateLedgerBackup(payload);
       if(!validation.valid) throw new Error("Local data failed backup validation: "+validation.error);
       const {error}=await client.from("ledger_backups").insert({user_id:userId,payload});
       if(error) throw error;
-      const {data:oldRows,error:pruneError}=await client.from("ledger_backups").select("id").eq("user_id",userId).order("created_at",{ascending:false}).range(10,99);
-      if(pruneError) throw pruneError;
-      if(oldRows?.length) {
-        const {error:deleteError}=await client.from("ledger_backups").delete().eq("user_id",userId).in("id",oldRows.map(row=>row.id));
-        if(deleteError) throw deleteError;
-      }
+      let retentionWarning="";
+      try { await pruneCloudBackups(client,userId,10); }
+      catch(error) { retentionWarning=" The backup was saved, but old-backup cleanup needs another attempt: "+(error?.message||"connection error"); }
       if(mounted.current && session?.user?.id===userId) {
         await loadBackups(userId);
         setLastSync(new Date().toISOString());
-        setMessage(automatic?"Automatic cloud backup saved.":"Cloud backup created.");
+        setMessage((automatic?"Automatic cloud backup saved.":"Cloud backup created.")+retentionWarning);
       }
+      retryCount.current=0;
+      if(retryTimer.current) { clearTimeout(retryTimer.current);retryTimer.current=null; }
       return true;
     } catch(error) {
-      if(mounted.current && session?.user?.id===userId) setMessage("Cloud backup failed: "+(error?.message||"connection error")+". Your on-device data is unchanged.");
+      if(mounted.current && session?.user?.id===userId) {
+        if(automatic && retryCount.current<3) {
+          const delay=cloudBackupRetryDelay(++retryCount.current);
+          setMessage("Automatic cloud backup failed. Retrying in "+Math.round(delay/1000)+" seconds. "+(error?.message||"connection error"));
+          if(retryTimer.current) clearTimeout(retryTimer.current);
+          retryTimer.current=setTimeout(()=>{retryTimer.current=null;saveCloudBackup(true,latestData.current);},delay);
+        } else setMessage("Cloud backup failed: "+(error?.message||"connection error")+". Your on-device data is unchanged.");
+      }
       return false;
     } finally {
-      inFlight.current=false;if(mounted.current)setBusy(false);
+      inFlight.current=false;
+      if(mounted.current) setBusy(false);
+      if(pendingAuto.current && mounted.current && session?.user?.id===userId) {
+        pendingAuto.current=false;
+        setTimeout(()=>saveCloudBackup(true,latestData.current),500);
+      }
     }
   };
 
   useEffect(() => {
     if(!currentUser || !ready) return;
-    const timer=setTimeout(()=>{saveCloudBackup(true);},1800);
+    retryCount.current=0;
+    if(retryTimer.current) { clearTimeout(retryTimer.current);retryTimer.current=null; }
+    const timer=setTimeout(()=>{saveCloudBackup(true,latestData.current);},1800);
     return ()=>clearTimeout(timer);
   }, [data,currentUser,ready]);
+
+  useEffect(()=>()=>{if(retryTimer.current)clearTimeout(retryTimer.current);},[]);
 
   const downloadBackup = backup => {
     if(!backup?.payload) return;
@@ -140,7 +166,6 @@ export default function CloudBackups({ data, onRestore }) {
   const deleteBackup = async backup => {
     const userId=currentUser;
     if(!backup?.id || !userId || !client || inFlight.current) return;
-    if(!window.confirm("Permanently delete this cloud backup? This cannot be undone.")) return;
     inFlight.current=true;setBusy(true);setMessage("");
     try {
       const {error}=await client.from("ledger_backups").delete().eq("id",backup.id).eq("user_id",userId);
@@ -160,7 +185,6 @@ export default function CloudBackups({ data, onRestore }) {
     if(!backup?.payload) return;
     const validation=validateLedgerBackup(backup.payload);
     if(!validation.valid) { setMessage("Restore blocked: "+validation.error);return; }
-    if(!window.confirm("Restore this cloud backup to this device? Your current device data will first be saved as an on-device restore point.")) return;
     try {
       const restored=onRestore?.(backup.payload);
       if(restored===true) setMessage("Cloud backup restored to this device.");
@@ -173,5 +197,5 @@ export default function CloudBackups({ data, onRestore }) {
   if(!client) return <section className="settings-card cloud-backup-card"><h3><Cloud size={17}/> Cloud backups</h3><p>Cloud backups are not configured in this build. Add the GitHub Actions secrets <strong>VITE_SUPABASE_URL</strong> and <strong>VITE_SUPABASE_ANON_KEY</strong> to enable them. Never use a service-role key in the browser.</p></section>;
   if(!ready) return <section className="settings-card cloud-backup-card"><h3><Cloud size={17}/> Cloud backups</h3><p>Connecting…</p></section>;
   if(!session) return <section className="settings-card cloud-backup-card"><h3><Cloud size={17}/> Cloud backups</h3><p>Sign in with your email to keep private backups in your Supabase account. Your device copy remains available if cloud sync is offline.</p><form className="cloud-signin" onSubmit={signIn}><label>Email address<input type="email" required autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com"/></label><button className="primary" type="submit" disabled={busy}>{busy?"Sending…":"Send secure sign-in link"}</button></form>{message&&<p className="import-help">{message}</p>}</section>;
-  return <section className="settings-card cloud-backup-card"><div className="cloud-head"><h3><Cloud size={17}/> Cloud backups</h3><button type="button" className="text-button" disabled={busy} onClick={signOut}><LogOut size={15}/> Sign out</button></div><p>Signed in as <strong>{session.user.email}</strong>. Ledger automatically saves a cloud restore point when your data changes and keeps the 10 latest backups.</p><div className="backup-status"><strong><Check size={15}/> {backups.length} cloud backup{backups.length===1?"":"s"}</strong><span>{lastSync?"Last sync "+new Date(lastSync).toLocaleString():"Your cloud backup history is available below."}</span></div><button className="secondary cloud-manual" type="button" disabled={busy} onClick={()=>saveCloudBackup(false)}><CloudUpload size={16}/> {busy?"Saving…":"Back up now"}</button>{message&&<p className="import-help">{message}</p>}<div className="backup-history"><strong>Latest cloud backups</strong>{backups.length?backups.map(item=><div className="backup-row" key={item.id}><span>{new Date(item.created_at).toLocaleString()}<small>{item.payload?.entries?.length||0} transactions</small></span><div className="backup-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>downloadBackup(item)} aria-label="Download backup"><Download size={15}/> Download</button><button type="button" className="secondary" disabled={busy} onClick={()=>restore(item)}>Restore</button><button type="button" className="secondary danger" disabled={busy} onClick={()=>deleteBackup(item)} aria-label="Delete backup"><Trash2 size={15}/></button></div></div>):<p className="import-help">No cloud backups yet. One will be created after your data is saved.</p>}</div><p className="import-help">Backups are private to your signed-in account. Keep your exported file backup as an additional fallback.</p></section>;
+  return <><section className="settings-card cloud-backup-card"><div className="cloud-head"><h3><Cloud size={17}/> Cloud backups</h3><button type="button" className="text-button" disabled={busy} onClick={signOut}><LogOut size={15}/> Sign out</button></div><p>Signed in as <strong>{session.user.email}</strong>. Ledger automatically saves a cloud restore point when your data changes and keeps the 10 latest backups.</p><div className="backup-status"><strong><Check size={15}/> {backups.length} cloud backup{backups.length===1?"":"s"}</strong><span>{lastSync?"Last sync "+new Date(lastSync).toLocaleString():"Your cloud backup history is available below."}</span></div><button className="secondary cloud-manual" type="button" disabled={busy} onClick={()=>saveCloudBackup(false)}><CloudUpload size={16}/> {busy?"Saving…":"Back up now"}</button>{message&&<p className="import-help">{message}</p>}<div className="backup-history"><strong>Latest cloud backups</strong>{backups.length?backups.map(item=><div className="backup-row" key={item.id}><span>{new Date(item.created_at).toLocaleString()}<small>{item.payload?.entries?.length||0} transactions</small></span><div className="backup-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>downloadBackup(item)} aria-label="Download backup"><Download size={15}/> Download</button><button type="button" className="secondary" disabled={busy} onClick={()=>setPendingConfirmation({kind:"restore",backup:item})}>Restore</button><button type="button" className="secondary danger" disabled={busy} onClick={()=>setPendingConfirmation({kind:"delete",backup:item})} aria-label="Delete backup"><Trash2 size={15}/></button></div></div>):<p className="import-help">No cloud backups yet. One will be created after your data is saved.</p>}</div><p className="import-help">Backups are private to your signed-in account. Keep your exported file backup as an additional fallback.</p></section>{pendingConfirmation&&<div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&setPendingConfirmation(null)}><section className="modal delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-confirm-title"><div className="modal-head"><div><div className="eyebrow">PLEASE CONFIRM</div><h2 id="cloud-confirm-title">{pendingConfirmation.kind==="delete"?"Delete cloud backup?":"Restore cloud backup?"}</h2></div><button type="button" className="icon-btn" aria-label="Cancel" onClick={()=>setPendingConfirmation(null)}>×</button></div><p className="delete-confirm-copy">{pendingConfirmation.kind==="delete"?"Permanently delete this cloud backup? This cannot be undone.":"Restore this cloud backup to this device? Your current device data will first be saved as an on-device restore point."}</p><div className="delete-confirm-actions"><button type="button" className="secondary" onClick={()=>setPendingConfirmation(null)}>Cancel</button><button type="button" className={pendingConfirmation.kind==="delete"?"danger":"primary"} disabled={busy} onClick={()=>{const pending=pendingConfirmation;setPendingConfirmation(null);if(pending.kind==="delete")deleteBackup(pending.backup);else restore(pending.backup);}}>{pendingConfirmation.kind==="delete"?"Delete backup":"Restore backup"}</button></div></section></div>}</>;
 }
