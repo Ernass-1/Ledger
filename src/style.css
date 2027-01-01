@@ -111,3 +111,10 @@
 .edit-btn:hover,.edit-btn:focus-visible{background:#edf3ee;color:#315b40}
 .delete-btn:hover,.delete-btn:focus-visible{background:#f8efec;color:#ad735e}
 @media(max-width:760px){.edit-btn,.delete-btn{opacity:1;width:29px;min-width:29px}}
+
+
+/* Card/cash transfer form */
+.type-toggle button{flex:1}
+.transfer-row{grid-template-columns:1fr 1fr}
+.transaction-icon.transfer{background:#edf1f8;color:#4776b8}
+.transaction-amount.transfer{color:#4776b8}
