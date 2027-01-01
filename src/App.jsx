@@ -124,7 +124,7 @@ export default function App() {
         const fingerprint = e => [e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||"")].join("|");
         const existingIds=new Set(data.entries.map(e=>e.id).filter(Boolean));
         const existingFingerprints=new Set(data.entries.map(fingerprint));
-        const unique=x.entries.filter(e=>!(e.id&&existingIds.has(e.id))&&!existingFingerprints.has(fingerprint(e)));
+        const unique=x.entries.filter(e=>{const key=fingerprint(e);if((e.id&&existingIds.has(e.id))||existingFingerprints.has(key))return false;if(e.id)existingIds.add(e.id);existingFingerprints.add(key);return true;});
         const duplicateCount=x.entries.length-unique.length;
         const summary="Backup contains "+x.entries.length+" transactions. "+unique.length+" are new and "+duplicateCount+" already exist.\n\nImport only new transactions and merge settings/goals? Choose Cancel to leave everything unchanged.";
         if(!confirm(summary)) return;
@@ -151,7 +151,7 @@ export default function App() {
           const fingerprint = e => [e.date,e.type,String(e.title||"").trim().toLowerCase(),Number(e.amount).toFixed(2),String(e.category||"").trim().toLowerCase(),String(e.account||""),String(e.fromAccount||""),String(e.toAccount||"")].join("|");
           const knownIds=new Set(data.entries.map(e=>e.id).filter(Boolean));
           const knownFingerprints=new Set(data.entries.map(fingerprint));
-          const unique=imported.filter(e=>!(e.id&&knownIds.has(e.id))&&!knownFingerprints.has(fingerprint(e)));
+          const unique=imported.filter(e=>{const key=fingerprint(e);if((e.id&&knownIds.has(e.id))||knownFingerprints.has(key))return false;if(e.id)knownIds.add(e.id);knownFingerprints.add(key);return true;});
           const skipped=imported.length-unique.length;
           if(!confirm("Found "+imported.length+" transactions. "+unique.length+" are new; "+skipped+" duplicates will be skipped. Add only new transactions?")) return;
           save({...data,entries:[...unique,...data.entries]});
