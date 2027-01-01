@@ -453,3 +453,31 @@ footer{padding:20px 0 0}
 .theme-dark .report-controls label{color:#a7b3aa}
 .theme-dark .report-controls input{background:#1c2420;border-color:#3a463d;color:#e5ebe6}
 @media(max-width:480px){.insights-report-head{align-items:flex-start;flex-direction:column}.insights-report-head .secondary{width:100%;justify-content:center}.report-controls{align-items:stretch;flex-direction:column;gap:7px}.report-controls input{width:100%;min-height:42px}}
+
+
+/* Net worth tracker */
+.net-worth-panel .section-head>strong{font:800 22px Manrope}
+.net-worth-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 22px}
+.net-worth-breakdown>div{display:grid;gap:5px;padding:12px;border-radius:9px;background:#f5f7f3}
+.net-worth-breakdown span{font-size:11px;color:#7e8b81}
+.net-worth-breakdown strong{font:700 15px Manrope}
+.net-worth-lists{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.net-worth-lists h3{font-size:13px;margin:0 0 8px}
+.net-worth-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,120px) auto auto;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid #e8ebe6}
+.net-worth-row>span{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.net-worth-row input{width:100%;min-width:0;height:36px;padding:0 8px;border:1px solid #e3e8e1;border-radius:7px;background:#fff;color:#35443a;font:inherit;font-size:12px}
+.net-worth-row button{min-height:34px;padding:0 9px;font-size:11px}
+.net-worth-add{display:grid;grid-template-columns:1.2fr 1fr .8fr auto;align-items:end;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid #e7ebe5}
+.net-worth-add label{display:grid;gap:6px;font-size:11px;font-weight:600;color:#68736b}
+.net-worth-add input,.net-worth-add select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid #e3e8e1;border-radius:8px;background:#fff;color:#35443a;font:inherit;font-size:12px}
+.net-worth-add .amount-input{height:42px}
+.net-worth-add .amount-input input{border:0;background:transparent}
+.net-worth-add button{min-height:42px;white-space:nowrap}
+.theme-dark .net-worth-breakdown>div{background:#29332d}
+.theme-dark .net-worth-breakdown span{color:#9aa99e}
+.theme-dark .net-worth-row{border-color:#354139}
+.theme-dark .net-worth-row input,.theme-dark .net-worth-add input,.theme-dark .net-worth-add select{background:#202923;border-color:#46564a;color:#e4ece5;color-scheme:dark}
+.theme-dark .net-worth-add .amount-input input{background:transparent}
+.theme-dark .net-worth-add label{color:#a7b3aa}
+@media(max-width:760px){.net-worth-breakdown{gap:7px}.net-worth-breakdown>div{padding:10px 8px}.net-worth-breakdown strong{font-size:13px}.net-worth-lists{grid-template-columns:1fr;gap:18px}.net-worth-add{grid-template-columns:1fr 1fr}.net-worth-add label:first-child{grid-column:1/-1}.net-worth-add button{width:100%}}
+@media(max-width:420px){.net-worth-row{grid-template-columns:minmax(0,1fr) minmax(76px,100px) auto}.net-worth-row button[type="submit"]{grid-column:2;grid-row:2}.net-worth-row .delete-btn{grid-column:3;grid-row:1/3;min-height:36px}.net-worth-row input{grid-column:2;grid-row:1}.net-worth-row>span{grid-column:1;grid-row:1/3}.net-worth-add{grid-template-columns:1fr}.net-worth-add label:first-child{grid-column:auto}}
