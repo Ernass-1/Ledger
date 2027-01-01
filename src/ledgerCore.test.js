@@ -89,3 +89,10 @@ test("recurring legacy duplicates match only an exact scheduled occurrence",()=>
   assert.equal(isRecurringOccurrenceRecorded([{...legacy,recurringId:"other",scheduledDate:"2027-01-01"}],schedule,"2027-01-01","r1"),false);
   assert.equal(isRecurringOccurrenceRecorded([{...legacy,recurringId:"r1",scheduledDate:"2027-01-01"}],schedule,"2027-01-01","r1"),true);
 });
+
+test("cloud backup confirmations use accessible in-app dialogs, not browser prompts",()=>{
+  const component=readFileSync(new URL("./CloudBackups.jsx",import.meta.url),"utf8");
+  assert.doesNotMatch(component,/window\.confirm\s*\(/);
+  assert.match(component,/role="dialog"/);
+  assert.match(component,/aria-modal="true"/);
+});
