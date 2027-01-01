@@ -43,8 +43,7 @@ export default function App() {
       const change=e.type==="transfer"?0:(e.type==="income"?1:-1)*Number(e.amount||0);
       total+=change;
       const account=e.account==="cash"||e.category==="Cash"||/opening cash balance/i.test(e.title||"")?"cash":e.account==="card"||e.category==="Card"||/opening card balance/i.test(e.title||"")?"card":null;
-      if(account==="card") card+=change;
-      if(account==="cash") cash+=change;
+      if(e.type==="transfer"){if(e.fromAccount==="card")card-=Number(e.amount||0);if(e.toAccount==="card")card+=Number(e.amount||0);if(e.fromAccount==="cash")cash-=Number(e.amount||0);if(e.toAccount==="cash")cash+=Number(e.amount||0);}else{if(account==="card")card+=change;if(account==="cash")cash+=change;}
       byDate.set(e.date,{date:e.date,total,card,cash});
     });
     return [...byDate.values()];
