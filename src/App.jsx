@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import * as XLSX from "xlsx";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, X, LayoutDashboard, List, Settings, Check, ChevronDown } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -15,7 +16,16 @@ export default function App() {
   const [filter,setFilter] = useState("All");
   const [form,setForm] = useState({title:"",amount:"",type:"expense",category:"Everyday",date:today(),note:""});
   const [notice,setNotice] = useState("");
-  const save = next => { setData(next); localStorage.setItem(KEY,JSON.stringify(next)); };
+  const [saveState,setSaveState] = useState("saved");
+  useEffect(() => {
+    setSaveState("saving");
+    const timer = setTimeout(() => {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); setSaveState("saved"); }
+      catch { setSaveState("error"); setNotice("Could not save: device storage may be full"); }
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [data]);
+  const save = next => setData(next);
   const total = data.entries.reduce((s,e)=>s+(e.type==="income"?1:-1)*Number(e.amount),0);
   const income = data.entries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
   const expenses = data.entries.filter(e=>e.type==="expense").reduce((s,e)=>s+Number(e.amount),0);
@@ -23,12 +33,54 @@ export default function App() {
   const add = e => { e.preventDefault(); if(!form.title.trim()||!(Number(form.amount)>0))return; save({...data,entries:[{...form,id:crypto.randomUUID(),amount:Number(form.amount),createdAt:Date.now()},...data.entries]}); setForm({title:"",amount:"",type:"expense",category:"Everyday",date:today(),note:""}); setShowForm(false); setNotice("Transaction saved"); setTimeout(()=>setNotice(""),2200); };
   const remove = id => save({...data,entries:data.entries.filter(e=>e.id!==id)});
   const exportData = () => { const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(a.href); };
-  const importData = async file => { try { const x=JSON.parse(await file.text()); if(!Array.isArray(x.entries))throw Error(); save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:x.entries}); setNotice("Backup imported"); } catch { setNotice("That file isn't a valid Ledger backup"); } setTimeout(()=>setNotice(""),2600); };
+  const importData = async file => {
+    try {
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const x=JSON.parse(await file.text());
+        if(!Array.isArray(x.entries)) throw Error("Invalid backup");
+        if(!confirm("Import this Ledger backup and replace the data currently in this browser?")) return;
+        save({currency:currencies.includes(x.currency)?x.currency:data.currency,entries:x.entries});
+        setNotice("Ledger backup imported");
+      } else {
+        const bytes = await file.arrayBuffer();
+        const book = XLSX.read(bytes,{type:"array",cellDates:true});
+        const sheet = book.Sheets[book.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
+        const parsedDate = v => {
+          if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+          if (typeof v === "number") return new Date(Math.round((v-25569)*86400*1000)).toISOString().slice(0,10);
+          const d = new Date(v); return v && !isNaN(d) ? d.toISOString().slice(0,10) : null;
+        };
+        const num = v => typeof v==="number" ? v : (typeof v==="string" ? Number(v.replace(",", ".")) : NaN);
+        const records=[];
+        let previous=null;
+        rows.slice(2).forEach((row,index)=>{
+          const date=parsedDate(row[0]), card=num(row[1]), cash=num(row[2]);
+          if(!date || (!Number.isFinite(card)&&!Number.isFinite(cash))) return;
+          const current={card:Number.isFinite(card)?card:(previous?.card||0),cash:Number.isFinite(cash)?cash:(previous?.cash||0)};
+          const addRecord=(amount,title,category)=>{
+            if(Math.abs(amount)<0.005) return;
+            records.push({id:"sheet-"+date+"-"+category.toLowerCase().replace(/[^a-z0-9]+/g,"-"),title,amount:Math.round(Math.abs(amount)*100)/100,type:amount>0?"income":"expense",category,date,note:"Imported from spreadsheet",createdAt:Date.now()+index});
+          };
+          if(!previous) { addRecord(current.card,"Opening card balance","Opening balance"); addRecord(current.cash,"Opening cash balance","Opening balance"); }
+          else { addRecord(current.card-previous.card,"Card balance change","Card"); addRecord(current.cash-previous.cash,"Cash balance change","Cash"); }
+          previous=current;
+        });
+        if(!records.length) throw Error("No usable date/card/cash rows found");
+        if(!confirm("Found "+records.length+" balance records in "+file.name+". OK adds or updates these imported records; Cancel leaves existing data unchanged.")) return;
+        const byId=new Map(data.entries.map(e=>[e.id,e]));
+        records.forEach(e=>byId.set(e.id,e));
+        save({...data,entries:[...byId.values()]});
+        setNotice("Imported "+records.length+" spreadsheet records");
+      }
+    } catch (err) { setNotice("Import failed: "+(err.message||"check the file format")); }
+    setTimeout(()=>setNotice(""),3200);
+  };
   const grouped = filtered.reduce((acc,e)=>{(acc[e.date] ||= []).push(e);return acc;},{});
   return <div className="shell">
     <aside className="sidebar"><a className="brand" href="#"><span className="brand-mark">L</span><span>ledger<small>PERSONAL FINANCE</small></span></a><div className="nav-label">WORKSPACE</div>{[["Overview",LayoutDashboard],["Transactions",List],["Settings",Settings]].map(([name,Icon])=><button key={name} className={"nav-item "+(tab===name?"active":"")} onClick={()=>setTab(name)}><Icon size={18}/>{name}</button>)}<div className="side-bottom"><div className="privacy-dot"/><span>Private by design<small>Your data stays on this device.</small></span></div></aside>
-    <main className="main"><header className="topbar"><div className="mobile-brand"><span className="brand-mark">L</span> ledger</div><div className="top-actions"><span className="local-pill"><i/> Saved locally</span><button className="icon-btn" title="Export backup" onClick={exportData}><Download size={18}/></button></div></header>
-    <div className="content">{tab==="Settings"?<><div className="eyebrow">PREFERENCES</div><h1>Settings</h1><p className="subhead">Make Ledger work the way you like.</p><section className="settings-card"><h3>Display currency</h3><p>Used for balances and transaction amounts.</p><select value={data.currency} onChange={e=>save({...data,currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></section><section className="settings-card"><h3>Your data</h3><p>Your transactions are stored in this browser only. Export a backup to keep a copy.</p><div className="setting-actions"><button className="secondary" onClick={exportData}><Download size={16}/> Export backup</button><label className="secondary file-label"><Upload size={16}/> Import backup<input type="file" accept="application/json" onChange={e=>e.target.files[0]&&importData(e.target.files[0])}/></label></div></section><section className="settings-card danger-zone"><h3>Clear all transactions</h3><p>This permanently removes the transactions stored on this device.</p><button className="danger" onClick={()=>{if(confirm("Delete all Ledger transactions on this device?"))save({...data,entries:[]})}}><Trash2 size={16}/> Clear transactions</button></section></>:<>
+    <main className="main"><header className="topbar"><div className="mobile-brand"><span className="brand-mark">L</span> ledger</div><div className="top-actions"><span className="local-pill"><i/> {saveState==="saving"?"Saving…":saveState==="error"?"Save error":"Saved on this device"}</span><button className="icon-btn" title="Export backup" onClick={exportData}><Download size={18}/></button></div></header>
+    <div className="content">{tab==="Settings"?<><div className="eyebrow">PREFERENCES</div><h1>Settings</h1><p className="subhead">Make Ledger work the way you like.</p><section className="settings-card"><h3>Display currency</h3><p>Used for balances and transaction amounts.</p><select value={data.currency} onChange={e=>save({...data,currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></section><section className="settings-card"><h3>Your data</h3><p>Changes are automatically saved on this device as you use Ledger. Export a backup regularly before clearing browser data or switching devices.</p><div className="setting-actions"><button className="secondary" onClick={exportData}><Download size={16}/> Export backup</button><label className="secondary file-label"><Upload size={16}/> Import backup / spreadsheet<input type="file" accept=".json,.xlsx,.xls,.csv,application/json,text/csv" onChange={e=>{if(e.target.files[0]) importData(e.target.files[0]);e.target.value="";}}/></label></div><p className="import-help">Spreadsheet import reads the first sheet: column A = date, B = card balance, C = cash balance. CSV and Excel files are supported.</p></section><section className="settings-card danger-zone"><h3>Clear all transactions</h3><p>This permanently removes the transactions stored on this device.</p><button className="danger" onClick={()=>{if(confirm("Delete all Ledger transactions on this device?"))save({...data,entries:[]})}}><Trash2 size={16}/> Clear transactions</button></section></>:<>
     <div className="page-heading"><div><div className="eyebrow">{tab==="Overview"?"YOUR FINANCES":"ACTIVITY"}</div><h1>{tab==="Overview"?"Good to see you.":"Transactions"}</h1><p className="subhead">{tab==="Overview"?"A clearer picture of where things stand.":"Every movement, all in one place."}</p></div><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/> Add transaction</button></div>
     {tab==="Overview"&&<><section className="balance-card"><div className="balance-top"><span>NET BALANCE</span><span className="balance-icon"><Wallet size={19}/></span></div><div className="balance-amount">{money(total,data.currency)}</div><div className="balance-foot"><span>Across {data.entries.length} transaction{data.entries.length===1?"":"s"}</span><span className="balance-note">Your money, in view.</span></div><div className="balance-orb orb-one"/><div className="balance-orb orb-two"/></section><div className="stats-grid"><div className="stat-card"><div className="stat-head"><span>Money in</span><span className="stat-icon income"><ArrowDownLeft size={17}/></span></div><strong>{money(income,data.currency)}</strong><small>Total recorded income</small></div><div className="stat-card"><div className="stat-head"><span>Money out</span><span className="stat-icon expense"><ArrowUpRight size={17}/></span></div><strong>{money(expenses,data.currency)}</strong><small>Total recorded expenses</small></div></div></>}
     <section className="transactions-section"><div className="section-head"><div><h2>{tab==="Overview"?"Recent activity":"All transactions"}</h2><p>{filtered.length} record{filtered.length===1?"":"s"}</p></div><button className="text-button" onClick={()=>setTab("Transactions")}>View all <span>→</span></button></div><div className="toolbar"><div className="searchbox"><Search size={16}/><input placeholder="Search transactions..." value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Income</option><option>Expense</option></select></div>
