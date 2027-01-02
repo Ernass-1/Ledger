@@ -1873,7 +1873,7 @@ button[type="button"] > span {
 .shell .goal-progress{height:10px;background:#e8eee8}
 .shell .goal-progress i{background:linear-gradient(90deg,#397653,#8bb994)}
 .shell .mobile-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:600px;height:66px;margin:auto;padding:7px 8px;border:1px solid #e1e8e0;border-radius:19px;background:rgba(255,255,255,.94);box-shadow:0 10px 32px rgba(29,48,34,.15);backdrop-filter:blur(20px)}
-.shell .mobile-nav button{border-radius:12px;gap:4px;color:#7a897d;font-size:10px;font-weight:600;transition:background .14s ease,color .14s ease}
+.shell .mobile-nav button{border-radius:12px;gap:4px;color:#53675a;font-size:10px;font-weight:600;transition:background .14s ease,color .14s ease}
 .shell .mobile-nav button.active{background:#edf4ed;color:#28583b}
 .shell .mobile-nav button svg{width:18px;height:18px}
 .shell .modal{border:1px solid #e4eae3;border-radius:20px;box-shadow:0 24px 80px rgba(15,30,18,.24)}
@@ -1897,7 +1897,6 @@ button[type="button"] > span {
 .shell.theme-dark .calendar-day.selected{background:#31543a;color:#f0f7f1;box-shadow:inset 0 0 0 1px #648c6a}
 .shell.theme-dark .goal-progress{background:#344238}
 .shell.theme-dark .mobile-nav{background:rgba(28,40,31,.96);border-color:#3a4b3d;box-shadow:0 10px 32px rgba(0,0,0,.35)}
-.shell.theme-dark .mobile-nav button{color:#a6b5a9}
 .shell.theme-dark .mobile-nav button.active{background:#304637;color:#d9ecdc}
 .shell.theme-dark .modal{background:#1b281f;border-color:#3a4b3d}
 .shell.theme-dark .modal-head h2{color:#edf4ee}
@@ -1924,7 +1923,6 @@ button[type="button"] > span {
 
 
 /* Contrast-safe labels for the refreshed settings and compact navigation. */
-.shell .mobile-nav button{color:#53675a}
 .shell .settings-disclosure>summary::after{color:#526b58}
 .shell .settings-card p,.shell .settings-card small,.shell .settings-card .import-help{color:#59685d}
 .shell .settings-card .optional{color:#66766a}
