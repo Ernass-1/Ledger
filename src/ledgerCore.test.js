@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -199,4 +199,15 @@ test("budget rollover uses the previous month's saved limit and never rolls over
 test("temporary budgets validate months and merge by month and category",()=>{
  assert.equal(validBudgetMonth("2027-02"),true);assert.equal(validBudgetMonth("2027-13"),false);assert.equal(validBudgetMonth("2027-2"),false);
  assert.deepEqual(mergeBudgetOverrides({"2027-01":{Food:100,Bills:50}},{"2027-01":{Food:130},"2027-02":{Travel:200}}),{"2027-01":{Food:130,Bills:50},"2027-02":{Travel:200}});
+});
+
+
+test("planning horizons advance by calendar months and preserve month-end anchors",()=>{
+ assert.equal(advanceCalendarMonths("2027-01-31",6),"2027-07-31");
+ assert.equal(advanceCalendarMonths("2027-01-31",12),"2028-01-31");
+ assert.equal(advanceCalendarMonths("2027-01-31",0),"2027-01-31");
+});
+test("scenario assumptions are summarized separately from the shared baseline",()=>{
+ const result=summarizeScenarioAssumptions([{date:"2027-02-01",type:"income",amount:500,title:"Extra work"},{date:"2027-03-01",type:"expense",amount:120,title:"Trip"},{date:"2028-02-01",type:"income",amount:900,title:"Outside horizon"}],"2027-01-02","2027-12-31");
+ assert.equal(result.income,500);assert.equal(result.expenses,120);assert.equal(result.net,380);assert.equal(result.items.length,2);
 });
