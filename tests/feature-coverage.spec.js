@@ -422,7 +422,7 @@ test.describe("Ledger feature workflows", () => {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       failures.push(...results.violations
-        .filter(item => item.impact === "critical" || item.impact === "serious")
+        .filter(item => item.impact === "critical" || item.impact === "serious" || item.impact === "moderate")
         .map(item => ({ screen, id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
     }
     await goTo(page, "Transactions");
@@ -433,6 +433,21 @@ test.describe("Ledger feature workflows", () => {
     failures.push(...dialogResults.violations
       .filter(item => item.impact === "critical" || item.impact === "serious")
       .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
+    await goTo(page,"Settings");
+    await page.getByRole("button",{name:"Dark",exact:true}).click();
+    for(const screen of screens){
+      await goTo(page,screen);
+      const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze();
+      failures.push(...results.violations.filter(item=>item.impact==="critical"||item.impact==="serious"||item.impact==="moderate").map(item=>({screen:screen+" dark",id:item.id,impact:item.impact,nodes:item.nodes.slice(0,3).map(node=>node.target)})));
+    }
+    await goTo(page,"Transactions");
+    const trigger=page.getByRole("button",{name:"Add transaction"});
+    await trigger.click();
+    const keyboardDialog=page.getByRole("dialog",{name:"Add transaction"});
+    await expect(keyboardDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(keyboardDialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     expect(failures, JSON.stringify(failures, null, 2)).toEqual([]);
   });
 
