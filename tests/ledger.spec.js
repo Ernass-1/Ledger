@@ -25,7 +25,7 @@ test("legacy local data is migrated into IndexedDB", async ({ page }) => {
   await expect(page.locator("#root")).not.toBeEmpty();
   await page.waitForFunction(async () => {
     try {
-      const request = indexedDB.open("ledger-storage", 1);
+      const request = indexedDB.open("ledger-storage", 2);
       const db = await new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -59,7 +59,7 @@ test("no critical accessibility violations on the main screen", async ({ page })
   expect(critical, JSON.stringify(critical.map(item => ({ id: item.id, description: item.description })))).toEqual([]);
 });
 
-test("app falls back to browser storage when IndexedDB is unavailable", async ({ page }) => {
+test("reports a clear save failure when IndexedDB is unavailable", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "indexedDB", {
       configurable: true,
@@ -82,10 +82,10 @@ test("app falls back to browser storage when IndexedDB is unavailable", async ({
   await page.getByLabel("Description").fill("Storage recovery check");
   await page.getByLabel("Amount").fill("4.25");
   await page.getByRole("button", { name: "Save transaction" }).click();
-  await expect.poll(() => page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
-    return data.entries?.some(item => item.title === "Storage recovery check") === true;
-  })).toBe(true);
+  await expect(page.getByRole("status")).toContainText("Could not save to IndexedDB");
+  await expect(page.getByText("Storage recovery check", { exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+  expect(saved.entries?.some(item => item.title === "Storage recovery check")).toBe(false);
 });
 
 test("sequential edits stay synchronized across two open tabs", async ({ page, context }) => {
