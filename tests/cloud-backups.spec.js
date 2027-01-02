@@ -29,7 +29,7 @@ test("cloud delete confirmation has an accessible description and Escape dismiss
   const dialog = page.getByRole("dialog", { name: "Delete cloud backup?" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("aria-describedby", "cloud-confirm-copy");
-  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Close confirmation" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
