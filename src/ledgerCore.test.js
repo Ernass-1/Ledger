@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -124,4 +124,17 @@ test("dated financial summaries separate current, future and historical balances
   assert.equal(calculateBalanceAsOf(entries,"2027-01-09"),75);
   assert.equal(calculateBalanceAsOf(entries,"2027-01-10"),125);
   assert.throws(()=>calculateBalanceAsOf(entries,"2027-02-30"),/valid YYYY-MM-DD/);
+});
+
+
+test("monthly budget snapshot updates to the latest saved budget in that month",()=>{
+ const first=upsertMonthlyBudgetSnapshot([], "2027-01", {Food:100,Bills:50}, "2027-01-02T10:00:00.000Z");
+ const revised=upsertMonthlyBudgetSnapshot(first, "2027-01", {Food:150,Bills:40}, "2027-01-18T10:00:00.000Z");
+ assert.equal(revised.length,1);
+ assert.deepEqual(revised[0].budgets,{Food:150,Bills:40});
+ assert.equal(revised[0].capturedAt,"2027-01-18T10:00:00.000Z");
+ assert.equal(revised[0].policy,"latest-saved-during-month");
+ const nextMonth=upsertMonthlyBudgetSnapshot(revised,"2027-02",{Food:160},"2027-02-01T10:00:00.000Z");
+ assert.equal(nextMonth.length,2);
+ assert.deepEqual(nextMonth.find(row=>row.month==="2027-01").budgets,{Food:150,Bills:40});
 });
