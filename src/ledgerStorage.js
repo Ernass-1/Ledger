@@ -9,6 +9,11 @@ const LEGACY_BACKUP_KEY = "ledger.autobackups.v1";
 
 let databasePromise;
 let writeQueue = Promise.resolve();
+let storageChannel;
+const getStorageChannel = () => { if (typeof BroadcastChannel === "undefined") return null; if (!storageChannel) storageChannel = new BroadcastChannel("ledger-storage-sync-v1"); return storageChannel; };
+export const subscribeLedgerStorage = callback => { const channel=getStorageChannel(); if(!channel)return ()=>{}; const listener=event=>callback(event.data); channel.addEventListener("message",listener); return ()=>channel.removeEventListener("message",listener); };
+export const getLedgerStorageEstimate = async () => { try { if(!navigator.storage?.estimate)return {supported:false,usage:null,quota:null}; const estimate=await navigator.storage.estimate(); return {supported:true,usage:Number(estimate.usage||0),quota:Number(estimate.quota||0)}; } catch { return {supported:false,usage:null,quota:null}; } };
+export const writeLedgerCompatibilityCopy = data => { try { localStorage.setItem(LEGACY_DATA_KEY,JSON.stringify(data)); return true; } catch { return false; } };
 
 const openDatabase = () => {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB is unavailable"));
@@ -53,7 +58,7 @@ const writePrimary = async (data, updatedAt) => {
     const currentRequest = store.get(PRIMARY_KEY);
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
-      if (current && Number(current.updatedAt) > Number(updatedAt)) return;
+      if (current && Number(current.updatedAt) >= Number(updatedAt)) return;
       store.put({ id: PRIMARY_KEY, data, updatedAt });
       written = true;
     };
@@ -124,11 +129,8 @@ export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
   const task = writeQueue.then(async () => {
     const written = await writePrimary(data, updatedAt);
     if (written) {
-      // Compatibility copy only: quota/security failures must never fail a save.
-      try {
-        localStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(data));
-        localStorage.setItem(META_KEY, String(updatedAt));
-      } catch {}
+      // IndexedDB is the normal write path. Notify other tabs after commit.
+      getStorageChannel()?.postMessage({ type:"ledger-updated", updatedAt:Number(updatedAt) });
     }
     return written;
   });
