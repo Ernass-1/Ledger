@@ -8,10 +8,11 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: ledger-pages-deploy-v2
+  group: ledger-pages-deploy-v3
   cancel-in-progress: true
 jobs:
   build:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
