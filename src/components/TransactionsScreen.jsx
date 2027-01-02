@@ -3,7 +3,7 @@ import { Wallet, Plus, Search, SlidersHorizontal, ArrowDownLeft, ArrowUpRight, P
 import { restrictSelectionToVisible } from "../ledgerCore.js";
 
 export default function TransactionsScreen({
-  dashboardOrder, tab, dashboardWidgets, filtered, search, setSearch,
+  dashboardOrder, tab, dashboardWidgets, filtered, grouped, search, setSearch,
   filter, setFilter, showAdvancedFilters, setShowAdvancedFilters,
   dateFrom, setDateFrom, dateTo, setDateTo, accountFilter, setAccountFilter,
   categoryFilter, setCategoryFilter, tagFilter, setTagFilter,
