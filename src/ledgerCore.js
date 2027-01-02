@@ -27,6 +27,18 @@ export const dueDatesThrough = (startDate, frequency, anchorDay, endDate, limit 
   }
   return { dates, nextDate: next };
 };
+// One account rule for every balance, report and account filter.
+// Explicit account metadata always wins; category/title inference is only for legacy rows.
+export const classifyTransactionAccount = entry => {
+  if (entry?.type === "transfer") return null;
+  if (entry?.account === "card" || entry?.account === "cash") return entry.account;
+  if (entry?.category === "Card") return "card";
+  if (entry?.category === "Cash") return "cash";
+  if (/opening card balance/i.test(entry?.title || "")) return "card";
+  if (/opening cash balance/i.test(entry?.title || "")) return "cash";
+  return null;
+};
+
 export const calculateFinancialSummary = entries => {
   const summary = { income: 0, expenses: 0, total: 0, cardBalance: 0, cashBalance: 0, transfers: 0 };
   for (const entry of entries || []) {
@@ -43,14 +55,7 @@ export const calculateFinancialSummary = entries => {
       continue;
     }
     const sign = entry.type === "income" ? 1 : entry.type === "expense" ? -1 : 0;
-    // Explicit account wins. Category/title inference is only for legacy records
-    // that predate the account field, preventing one entry entering both balances.
-    const account = ["card", "cash"].includes(entry.account)
-      ? entry.account
-      : entry.category === "Card" || /opening card balance/i.test(entry.title || "")
-        ? "card"
-        : entry.category === "Cash" || /opening cash balance/i.test(entry.title || "")
-          ? "cash" : null;
+    const account = classifyTransactionAccount(entry);
     if (account === "card") summary.cardBalance += sign * amount;
     if (account === "cash") summary.cashBalance += sign * amount;
   }
