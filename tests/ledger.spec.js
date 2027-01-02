@@ -83,7 +83,8 @@ test("reports a clear save failure when IndexedDB is unavailable", async ({ page
   await page.getByLabel("Amount").fill("4.25");
   await page.getByRole("button", { name: "Save transaction" }).click();
   await expect(page.getByRole("status")).toHaveAttribute("title", /local save failed/i);
-  await expect(page.getByText("Storage recovery check", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ledger storage is not ready or unavailable. No changes were saved.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Add transaction" })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
   expect(saved.entries?.some(item => item.title === "Storage recovery check")).toBe(false);
 });
