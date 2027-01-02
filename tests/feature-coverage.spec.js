@@ -397,6 +397,7 @@ test.describe("Ledger feature workflows", () => {
       await dialog.getByLabel("Description").fill("edited-"+count);
       await dialog.getByRole("button",{name:"Save changes"}).click();
       await page.getByPlaceholder("Search transactions...").fill("");
+      await page.getByRole("button",{name:"Last page"}).click();
       await expect(page.getByText("edited-"+count,{exact:true})).toBeVisible();
       await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries?.some(item=>item.title==="edited-"+count)||false;},{timeout:30000}).toBe(true);
       expect(filterMs).toBeLessThan(30000);
