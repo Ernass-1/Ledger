@@ -2066,3 +2066,7 @@ button[type="button"] > span {
  .onboarding-card{padding:25px 22px;border-radius:21px}
 }
 @media(prefers-reduced-motion:reduce){.onboarding-card{animation:none}}
+
+
+/* Keep page subtitles readable when later premium heading rules are applied. */
+.shell.theme-dark .page-heading .subhead{color:#e0e9e2}
