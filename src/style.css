@@ -1921,3 +1921,14 @@ button[type="button"] > span {
 @media(prefers-reduced-motion:reduce){
  .shell *, .shell *::before, .shell *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Contrast-safe labels for the refreshed settings and compact navigation. */
+.shell .mobile-nav button{color:#53675a}
+.shell .settings-disclosure>summary::after{color:#526b58}
+.shell .settings-card p,.shell .settings-card small,.shell .settings-card .import-help{color:#59685d}
+.shell .settings-card .optional{color:#66766a}
+.shell.theme-dark .mobile-nav button{color:#c1d0c3}
+.shell.theme-dark .settings-disclosure>summary::after{color:#b4cbb8}
+.shell.theme-dark .settings-card p,.shell.theme-dark .settings-card small,.shell.theme-dark .settings-card .import-help{color:#c0cbc2}
+.shell.theme-dark .settings-card .optional{color:#b8c8ba}
