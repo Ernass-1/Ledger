@@ -536,18 +536,28 @@ export default function App() {
       }
       const records=[];let previous=null,rejected=0;
       const numberOrNull=value=>value===null||value===""||value===undefined?null:parseAmount(value);
-      rows.forEach((row,index)=>{
-        if(index===0&&typeof row?.[0]==="string"&&!dateFromCell(row[0])) return;
-        if(!row||row.every(value=>value===null||value===""))return;
-        const date=dateFromCell(row[mapped.date]),card=numberOrNull(row[mapped.card]),cash=numberOrNull(row[mapped.cash]);
-        if(!date||((card===null||!Number.isFinite(card))&&(cash===null||!Number.isFinite(cash)))||(card!==null&&!Number.isFinite(card))||(cash!==null&&!Number.isFinite(cash))){rejected++;return;}
+      // A balance sheet is a series of snapshots: sort by date, then keep the
+      // last non-empty snapshot for each date (original row order breaks ties).
+      // This prevents same-day intermediate rows from creating artificial deltas.
+      const datedRows=rows.map((row,index)=>({row,index,date:dateFromCell(row?.[mapped.date])}))
+        .filter(item=>item.date&&item.row&&!item.row.every(value=>value===null||value===""))
+        .sort((a,b)=>a.date.localeCompare(b.date)||a.index-b.index);
+      const rejectedRows=rows.slice(1).filter(row=>row&&!row.every(value=>value===null||value==="")&&!dateFromCell(row[mapped.date])).length;
+      rejected+=rejectedRows;
+      const byDate=new Map();
+      datedRows.forEach(item=>byDate.set(item.date,item));
+      const snapshots=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+      snapshots.forEach(({row,index,date})=>{
+        const card=numberOrNull(row[mapped.card]),cash=numberOrNull(row[mapped.cash]);
+        if(((card===null||!Number.isFinite(card))&&(cash===null||!Number.isFinite(cash)))||(card!==null&&!Number.isFinite(card))||(cash!==null&&!Number.isFinite(cash))){rejected++;return;}
         const current={card:Number.isFinite(card)?card:(previous?.card||0),cash:Number.isFinite(cash)?cash:(previous?.cash||0)};
-        const addRecord=(amount,title,category)=>{
+        const addRecord=(amount,title,category,account,kind)=>{
           if(Math.abs(amount)<0.005)return;
-          records.push({id:"sheet-"+date+"-"+category.toLowerCase().replace(/[^a-z0-9]+/g,"-"),title,amount:Math.round(Math.abs(amount)*100)/100,type:amount>0?"income":"expense",category,date,note:"Imported from spreadsheet",createdAt:Date.now()+index});
+          const suffix=kind==="opening"?"opening": "change";
+          records.push({id:"sheet-"+date+"-"+account+"-"+suffix,title,amount:Math.round(Math.abs(amount)*100)/100,type:amount>0?"income":"expense",category,date,account,note:"Imported from spreadsheet",createdAt:Date.now()+index});
         };
-        if(!previous){addRecord(current.card,"Opening card balance","Opening balance");addRecord(current.cash,"Opening cash balance","Opening balance");}
-        else {addRecord(current.card-previous.card,"Card balance change","Card");addRecord(current.cash-previous.cash,"Cash balance change","Cash");}
+        if(!previous){addRecord(current.card,"Opening card balance","Opening balance","card","opening");addRecord(current.cash,"Opening cash balance","Opening balance","cash","opening");}
+        else {addRecord(current.card-previous.card,"Card balance change","Card","card","change");addRecord(current.cash-previous.cash,"Cash balance change","Cash","cash","change");}
         previous=current;
       });
       if(!records.length) throw Error("No usable date/card/cash rows found. "+rejected+" rows were rejected; dates must be valid ISO dates or real spreadsheet dates.");
