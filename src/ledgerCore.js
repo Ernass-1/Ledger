@@ -70,6 +70,22 @@ export const calculateBalanceAsOf = (entries, date) => {
   return calculateFinancialSummary(entries, date).total;
 };
 
+export const isForecastOccurrenceRecorded = (entries, source, id, date) => {
+  if (!id || !date) return false;
+  const field = source === "subscription" ? "subscriptionId" : source === "recurring" ? "recurringId" : null;
+  if (!field) return false;
+  return (entries || []).some(entry => entry?.[field] === id && entry?.scheduledDate === date && entry?.date === date);
+};
+
+export const upsertNetWorthSnapshot = (snapshots, snapshot) => {
+  const rows = [...(snapshots || [])];
+  const index = rows.findIndex(item => item?.date === snapshot?.date);
+  if (index >= 0 && rows[index]?.manual === true) return rows;
+  if (index >= 0) rows[index] = snapshot;
+  else rows.push(snapshot);
+  return rows;
+};
+
 export const isRecurringOccurrenceRecorded = (entries, schedule, date, recurringId) =>
   isForecastOccurrenceRecorded(entries, "recurring", recurringId, date);
 
