@@ -38,10 +38,10 @@ const spreadsheetPreviewCounts = (rows, mapping, kind, existingEntries = []) => 
       const result = String(parts.y).padStart(4,"0")+"-"+String(parts.m).padStart(2,"0")+"-"+String(parts.d).padStart(2,"0");
       return validISODate(result) ? result : null;
     }
-    const match = String(value ?? "").trim().match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+    const match = String(value ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
     return match && validISODate(match[1]) ? match[1] : null;
   };
-  const amountValue = value => typeof value === "number" ? value : typeof value === "string" ? Number(value.trim().replace(/\\s/g,"").replace(",", ".")) : NaN;
+  const amountValue = value => typeof value === "number" ? value : typeof value === "string" ? Number(value.trim().replace(/\s/g,"").replace(",", ".")) : NaN;
   const nonEmpty = row => row && !row.every(value => value === null || value === "");
   if (kind === "transactions") {
     const incoming = []; let rejected = 0; const counts = new Map();
