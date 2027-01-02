@@ -180,3 +180,14 @@ export const mergeRecordsById = (current, incoming) => {
   (incoming || []).forEach(item => map.set(item.id || JSON.stringify(item), item));
   return [...map.values()];
 };
+
+
+// Budget history policy: each month's snapshot reflects the latest budget configuration saved during that month.
+export const upsertMonthlyBudgetSnapshot = (snapshots, month, budgets, capturedAt = new Date().toISOString()) => {
+  if (!/^\\d{4}-\\d{2}$/.test(month)) throw new TypeError("A valid YYYY-MM month is required");
+  const rows = Array.isArray(snapshots) ? [...snapshots] : [];
+  const index = rows.findIndex(item => item?.month === month);
+  const snapshot = { ...(index >= 0 ? rows[index] : {}), month, budgets: { ...(budgets || {}) }, capturedAt, policy: "latest-saved-during-month" };
+  if (index >= 0) rows[index] = snapshot; else rows.push(snapshot);
+  return rows.sort((a,b) => String(a.month).localeCompare(String(b.month)));
+};
