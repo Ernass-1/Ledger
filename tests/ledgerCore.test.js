@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { escapeSpreadsheetFormula, mergeImportedTransactions, detectSpreadsheetImportKind, validateLedgerBackup } from "../src/ledgerCore.js";
 
 test("CSV text neutralises spreadsheet formula prefixes but preserves ordinary text", () => {
-  for (const prefix of ["=", "+", "-", "@", "  =", "\\t+", "\\r@"]) {
+  for (const prefix of ["=", "+", "-", "@", "  =", "\t+", "\r@"]) {
     assert.equal(escapeSpreadsheetFormula(prefix + "SUM(A1:A2)"), "'" + prefix + "SUM(A1:A2)");
   }
   assert.equal(escapeSpreadsheetFormula("Food & drink"), "Food & drink");
