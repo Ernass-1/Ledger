@@ -18,6 +18,8 @@ function seedData(overrides = {}) {
 async function boot(page, data = seedData()) {
   await page.addInitScript(value => localStorage.setItem("ledger.data.v1", JSON.stringify(value)), data);
   await page.goto("/");
+  const boundary = page.locator(".app-error-boundary");
+  if (await boundary.count()) throw new Error("Ledger initial render failed: " + (await boundary.locator("pre").textContent()));
 }
 
 
