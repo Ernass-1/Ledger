@@ -522,6 +522,9 @@ test.describe("Ledger feature workflows", () => {
     await boot(page);
     await goTo(page, "Insights");
     await page.locator("summary").filter({ hasText: "Net worth & assets" }).click();
+    const assetDisclosure = page.locator("details.insights-add-disclosure").filter({ has: page.locator("form.net-worth-add") });
+    await expect(assetDisclosure).not.toHaveAttribute("open", "");
+    await assetDisclosure.locator("summary").click();
     const assetForm = page.locator("form.net-worth-add");
     await assetForm.getByLabel("Name").fill("E2E savings account");
     await assetForm.getByLabel("Amount").fill("350");
@@ -530,6 +533,9 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText("E2E savings account", { exact: true })).toBeVisible();
 
     await page.locator("summary").filter({ hasText: "People & balances" }).click();
+    const peopleDisclosure = page.locator("details.insights-add-disclosure").filter({ has: page.locator("form.people-add") });
+    await expect(peopleDisclosure).not.toHaveAttribute("open", "");
+    await peopleDisclosure.locator("summary").click();
     const peopleForm = page.locator("form.people-add");
     await peopleForm.getByLabel("Person").fill("E2E Alex");
     await peopleForm.getByLabel("Amount").fill("42");
