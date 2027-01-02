@@ -162,8 +162,8 @@ test.describe("Ledger feature workflows", () => {
     await expectDialogAccessible(page);
     await expect(dialog).toContainText("1 are hidden");
     await dialog.getByRole("button", { name: /Delete visible only/ }).click();
+    await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries.some(item=>item.id==="bulk-visible");}).toBe(false);
     const afterDelete=await readIndexedDBData(page);
-    expect(afterDelete.entries.some(item=>item.id==="bulk-visible")).toBe(false);
     expect(afterDelete.entries.some(item=>item.id==="bulk-hidden")).toBe(true);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect.poll(async()=>(await readIndexedDBData(page)).entries.some(item=>item.id==="bulk-visible")).toBe(true);
