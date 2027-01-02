@@ -3,6 +3,7 @@ import { loadLedgerStorage, persistLedgerStorage, subscribeLedgerStorage, getLed
 
 export default function useLedgerStorage(read, setSaveState) {
   const [data, setData] = useState(read);
+  const committedDataRef = useRef(data);
   const [storageMode, setStorageMode] = useState("checking");
   const storageWriteVersion = useRef(0);
   const storageRevision = useRef(0);
@@ -20,6 +21,7 @@ export default function useLedgerStorage(read, setSaveState) {
     loadLedgerStorage(read()).then(result => {
       if (!active || storageWriteVersion.current !== startingVersion) return;
       setData(result.data);
+      committedDataRef.current = result.data;
       storageRevision.current = Number(result.revision || 0);
       storageNextRevision.current = storageRevision.current;
       setStorageMode(result.backend);
@@ -59,6 +61,7 @@ export default function useLedgerStorage(read, setSaveState) {
       storageRevision.current = Number(result.revision || 0);
       storageNextRevision.current = storageRevision.current;
       setData(result.data);
+      committedDataRef.current = result.data;
       setAutoBackups(result.backups || []);
       setSaveState("saved");
     }).catch(() => setStorageNotice("Another Ledger tab saved changes, but this tab could not refresh. Reload to avoid editing stale data."));
@@ -71,7 +74,7 @@ export default function useLedgerStorage(read, setSaveState) {
   }, [autoBackups.length, data]);
 
   return {
-    data, setData, storageMode, setStorageMode, storageWriteVersion,
+    data, setData, committedDataRef, storageMode, setStorageMode, storageWriteVersion,
     storageRevision, storageNextRevision, pendingSaveRef, lastSavePromise,
     autoBackups, setAutoBackups, backupPreview, setBackupPreview,
     storageEstimate, storageNotice
