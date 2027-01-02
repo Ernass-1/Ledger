@@ -718,3 +718,11 @@ button[type="button"] > span {
 .scenario-difference-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .scenario-difference-pickers label{display:grid;gap:6px;font-size:12px}
 @media(max-width:520px){.scenario-difference-pickers{grid-template-columns:1fr}}
+
+.app-error-boundary{max-width:640px;margin:12vh auto;padding:28px;border:1px solid #d9e0d9;border-radius:16px;background:#fff;color:#26332b;box-shadow:0 12px 40px rgba(20,35,24,.08)}
+.app-error-boundary h1{font-size:clamp(24px,5vw,34px);margin-bottom:12px}
+.app-error-boundary p{line-height:1.6;color:#59665d}
+.app-error-boundary button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:#254b3b;color:white;font-weight:650}
+.app-error-boundary pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.theme-dark .app-error-boundary{background:#1b251e;color:#edf4ee;border-color:#3a4b3d}
+@media(max-width:680px){.app-error-boundary{margin:8vh 14px;padding:20px}}
