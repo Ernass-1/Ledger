@@ -63,7 +63,7 @@ test.describe("Ledger feature workflows", () => {
     });
     const preview = page.getByRole("dialog", { name: "Preview and map columns" });
     await expect(preview).toBeVisible();
-    await expect(preview.getByLabel("Date")).toHaveValue("0");
+    await expect(preview.locator(".import-column-mapping label").nth(0).locator("select")).toHaveValue("0");
     await preview.getByRole("button", { name: "Continue to import" }).click();
     const confirm = page.getByRole("dialog", { name: "Confirm action" });
     await expect(confirm).toBeVisible();
