@@ -394,6 +394,10 @@ test.describe("Ledger feature workflows", () => {
     }));
     await boot(page, seedData({ entries }));
     await goTo(page, "Transactions");
+    await expect(page.locator(".page-heading h1")).toHaveText("Transactions");
+    await expect(page.locator(".transactions-section .section-head h2")).toHaveText("All transactions");
+    const transactionSummary = await page.locator(".transactions-section .section-head p").textContent();
+    await expect(page.locator(".transaction-pagination"), "Pagination should render for 2,500 records; summary: " + transactionSummary).toBeVisible();
     await page.getByRole("button", { name: "Last page" }).click();
     await expect(page.getByText("Bulk interface transaction 2499", { exact: true })).toBeVisible({ timeout: 20000 });
     const count = await page.locator(".transaction").count();
