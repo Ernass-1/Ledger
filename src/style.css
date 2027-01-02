@@ -1955,8 +1955,21 @@ button[type="button"] > span {
 .theme-dark .goals-creation-disclosure>summary::after,.theme-dark .goals-archive-disclosure>summary::after{background:#2b3b30;color:#b9d0bd}
 .theme-dark .goals-creation-disclosure[open]>form,.theme-dark .goals-archive-disclosure[open]>.history-snapshot-row{border-color:var(--ui-border)}
 @media(max-width:600px){.goals-creation-disclosure>summary,.goals-archive-disclosure>summary{min-height:50px;padding:12px}.goals-creation-disclosure>summary small{display:none}.goals-creation-disclosure .goal-create{padding:13px}}
-/* Keep expanded Insights reports contained and independently scrollable. */
-.insights-group>.insights-disclosure[open] > :not(summary){max-height:min(66vh,680px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.insights-group>.insights-disclosure[open] > .monthly-panel{max-height:min(66vh,680px)}
-.insights-group>.insights-disclosure[open] > :not(summary) :where(table,.category-comparison-list,.yearly-recap-chart){max-width:100%}
-@media(max-width:600px){.insights-group>.insights-disclosure[open] > :not(summary){max-height:62vh}}
+/* Insights disclosures expand in normal document flow; page remains vertically scrollable. */
+.insights-group>.insights-disclosure[open]{overflow:visible}
+.insights-group>.insights-disclosure[open] > :not(summary){max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.insights-group>.insights-disclosure[open] > .monthly-panel{max-height:none}
+.insights-group>.insights-disclosure[open] > :not(summary) :where(table,.category-compare-list,.yearly-recap-chart){max-width:100%}
+.insights-group>.insights-disclosure>summary{display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px}
+.insights-group>.insights-disclosure>summary>span{font-weight:750}
+.insights-group>.insights-disclosure>summary>small{display:block;flex:1 1 100%;padding-right:36px;color:#59685d;font-size:10px;font-weight:450;line-height:1.4}
+.theme-dark .insights-group>.insights-disclosure>summary>small{color:#c0cbc2}
+@media(min-width:761px){
+ .insights-group>.insights-disclosure>summary{min-height:62px;padding:12px 18px}
+ .insights-group>.insights-disclosure>summary>small{flex:1 1 auto;padding-right:42px}
+}
+@media(max-width:600px){
+ .insights-group>.insights-disclosure>summary{align-items:flex-start;min-height:58px;padding:11px 13px}
+ .insights-group>.insights-disclosure>summary>small{font-size:10px;padding-right:30px}
+ .insights-group>.insights-disclosure>.monthly-panel{max-width:100%;min-width:0}
+}
