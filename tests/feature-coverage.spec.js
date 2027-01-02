@@ -189,7 +189,7 @@ test.describe("Ledger feature workflows", () => {
     await context.setOffline(true);
     await addTransaction(page, "E2E offline edit", 19.75);
     await expect.poll(() => page.evaluate(async () => {
-      const db = await new Promise((resolve, reject) => { const request = indexedDB.open("ledger-storage", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      const db = await new Promise((resolve, reject) => { const request = indexedDB.open("ledger-storage", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
       const record = await new Promise((resolve, reject) => { const request = db.transaction("records", "readonly").objectStore("records").get("primary"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
       db.close();
       return record?.data?.entries?.some(item => item.title === "E2E offline edit") === true;
