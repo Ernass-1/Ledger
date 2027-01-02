@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("ledger.onboarding.complete", "true");
     localStorage.setItem("ledger.data.v1", JSON.stringify({
       currency: "EUR",
       entries: [{ id: "e2e-transaction", date: "2027-01-02", type: "expense", amount: 12.5, title: "E2E test transaction", category: "Food & drink", account: "card" }],
@@ -92,6 +93,7 @@ test("reports a clear save failure when IndexedDB is unavailable", async ({ page
 test("sequential edits stay synchronized across two open tabs", async ({ page, context }) => {
   const second = await context.newPage();
   await second.addInitScript(() => {
+    localStorage.setItem("ledger.onboarding.complete", "true");
     localStorage.setItem("ledger.data.v1", JSON.stringify({
       currency: "EUR",
       entries: [{ id: "e2e-transaction", date: "2027-01-02", type: "expense", amount: 12.5, title: "E2E test transaction", category: "Food & drink", account: "card" }],
