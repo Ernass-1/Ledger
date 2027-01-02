@@ -93,6 +93,9 @@ test.describe("Ledger feature workflows", () => {
     const preview = page.getByRole("dialog", { name: "Preview and map columns" });
     await expect(preview).toBeVisible();
     await expectDialogAccessible(page);
+    await expect(preview).toContainText("Valid rows: 4");
+    await expect(preview).toContainText("Rejected rows: 0");
+    await expect(preview).toContainText("Duplicates: 1");
     await expect(preview.locator(".import-column-mapping label").nth(0).locator("select")).toHaveValue("0");
     await preview.getByRole("button", { name: "Continue to import" }).click();
     const confirm = page.getByRole("dialog", { name: "Confirm action" });
