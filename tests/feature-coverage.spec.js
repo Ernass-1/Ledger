@@ -135,10 +135,7 @@ test.describe("Ledger feature workflows", () => {
     await goTo(page, "Transactions");
     await page.getByRole("checkbox", { name: "Select Visible selected" }).check();
     await page.getByRole("checkbox", { name: "Select Hidden selected" }).check();
-    await page.getByLabel("Category filter").selectOption("Food & drink").catch(async () => {
-      const selects = page.locator(".toolbar select");
-      await selects.last().selectOption("Food & drink");
-    });
+    await page.getByPlaceholder("Search transactions...").fill("Visible selected");
     await page.getByRole("button", { name: "Delete selected" }).click();
     const dialog = page.getByRole("dialog", { name: "Delete selected transactions?" });
     await expect(dialog).toContainText("2 transactions");
