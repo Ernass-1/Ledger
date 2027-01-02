@@ -518,6 +518,8 @@ export default function App() {
       const mapped=mappingOverride;
       if(importKind==="transactions") {
         const missingMappings=getMissingTransactionMappings(mapped);
+        const hasTransferRows=Number.isInteger(mapped.type)&&mapped.type>=0&&rows.slice(1).some(row=>String(row?.[mapped.type]||"").trim().toLowerCase()==="transfer");
+        if(hasTransferRows){if(!Number.isInteger(mapped["from account"])||mapped["from account"]<0)missingMappings.push("from account");if(!Number.isInteger(mapped["to account"])||mapped["to account"]<0)missingMappings.push("to account");}
         if(missingMappings.length) throw Error("Transaction spreadsheet detected, but these required columns are not mapped: "+missingMappings.join(", ")+". Map each field before importing. This file will not be treated as a balance-history spreadsheet.");
         const col=name=>mapped[name], imported=[], fingerprintCounts=new Map();
         const stableHash=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0).toString(36);};
