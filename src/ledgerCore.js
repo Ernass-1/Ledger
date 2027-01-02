@@ -153,6 +153,8 @@ export const validateLedgerBackup = value => {
     }
   }
   if (value.budgets !== undefined && (!isRecord(value.budgets) || Object.values(value.budgets).some(amount => amount !== "" && !finiteAmount(amount)))) return { valid: false, error: "Budget values must be non-negative numbers" };
+  if (value.budgetOverrides !== undefined && (!isRecord(value.budgetOverrides) || Object.entries(value.budgetOverrides).some(([month, categories]) => !validBudgetMonth(month) || !isRecord(categories) || Object.values(categories).some(amount => !finiteAmount(amount, { min: 0.000001 }))))) return { valid: false, error: "Temporary budget overrides must use valid months and positive category limits" };
+  if (value.budgetWarningsEnabled !== undefined && typeof value.budgetWarningsEnabled !== "boolean") return { valid: false, error: "Budget warning preference must be boolean" };
   if (value.budgetRollover !== undefined && (!isRecord(value.budgetRollover) || Object.values(value.budgetRollover).some(enabled => typeof enabled !== "boolean"))) return { valid: false, error: "Budget rollover settings must contain boolean values" };
   if (value.categories !== undefined && (!isRecord(value.categories) || ["income", "expense"].some(type => value.categories[type] !== undefined && (!Array.isArray(value.categories[type]) || value.categories[type].length > 500 || !value.categories[type].every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 80))))) return { valid: false, error: "Category lists are malformed" };
   if (value.currency !== undefined && (typeof value.currency !== "string" || value.currency.length !== 3)) return { valid: false, error: "Currency code is malformed" };
@@ -249,3 +251,26 @@ export const detectSpreadsheetImportKind = detected =>
 
 export const getMissingTransactionMappings = mapping =>
   ["date", "type", "category", "description", "amount", "account"].filter(field => !Number.isInteger(mapping?.[field]) || mapping[field] < 0);
+
+
+export const validBudgetMonth = month => {
+  if (typeof month !== "string" || !/^\\d{4}-\\d{2}$/.test(month)) return false;
+  const value = Number(month.slice(5, 7));
+  return value >= 1 && value <= 12;
+};
+
+export const calculateBudgetAllowance = ({ baseBudget = 0, previousBudget = 0, previousSpent = 0, rolloverEnabled = false } = {}) => {
+  const base = Math.max(0, Number(baseBudget) || 0);
+  const previousLimit = Math.max(0, Number(previousBudget) || 0);
+  const spent = Math.max(0, Number(previousSpent) || 0);
+  const rollover = rolloverEnabled ? Math.max(0, previousLimit - spent) : 0;
+  return { baseBudget: base, previousBudget: previousLimit, previousSpent: spent, rollover, budget: base + rollover };
+};
+
+export const mergeBudgetOverrides = (existing, incoming) => {
+  const merged = { ...(existing || {}) };
+  Object.entries(incoming || {}).forEach(([month, categories]) => {
+    merged[month] = { ...(merged[month] || {}), ...(categories || {}) };
+  });
+  return merged;
+};
