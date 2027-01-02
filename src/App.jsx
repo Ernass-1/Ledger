@@ -96,7 +96,7 @@ const spreadsheetPreviewCounts = (rows, mapping, kind, existingEntries = []) => 
 
 export default function App() {
   const [saveState,setSaveState] = useState("saved");
-  const { data,setData,storageMode,setStorageMode,storageWriteVersion,storageRevision,storageNextRevision,pendingSaveRef,lastSavePromise,autoBackups,setAutoBackups,backupPreview,setBackupPreview,storageEstimate,storageNotice } = useLedgerStorage(read,setSaveState);
+  const { data,setData,committedDataRef,storageMode,setStorageMode,storageWriteVersion,storageRevision,storageNextRevision,pendingSaveRef,lastSavePromise,autoBackups,setAutoBackups,backupPreview,setBackupPreview,storageEstimate,storageNotice } = useLedgerStorage(read,setSaveState);
   const { savingsTargetTotal,savingsCurrentTotal,savingsRemainingTotal } = useSavingsCalculations(data);
   const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form, filtered, setShowForm, setTemplateName, setEditingId, setPendingDelete, setBulkDeleteConfirm, setBulkCategoryPreview, setSearch, setSelectedEntryIds, setTransactionPage, setSavedFilterName, setImportPreview, setFilter, setDateFrom, setDateTo, setAccountFilter, setCategoryFilter, setTagFilter, setMinAmount, setMaxAmount, setShowAdvancedFilters, setDeletedEntry, setForm } = useTransactionState(today,data);
   const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth, setBudgetOverrideForm, setBudgetTemplateName, setBudgetTemplateSelected, setBudgetCopyTargetMonth } = useBudgetState(today);
@@ -194,7 +194,7 @@ export default function App() {
         if(!written){
           const latest=await loadLedgerStorage(complete);
           if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);storageNextRevision.current=storageRevision.current;setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
-        } else { storageRevision.current=updatedAt;storageNextRevision.current=updatedAt; }
+        } else { storageRevision.current=updatedAt;storageNextRevision.current=updatedAt;committedDataRef.current=complete; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
         pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
         return Boolean(written);
@@ -204,7 +204,7 @@ export default function App() {
           setStorageMode("unavailable");
           setNoticeState("Could not save to IndexedDB. Your changes are still visible but may not survive a reload. Export a backup before leaving.");
         }
-        pendingSaveRef.current=false;
+        pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
         return false;
       });
       return true;
@@ -487,7 +487,28 @@ export default function App() {
   const renderSavingsHistory = history => <details className="savings-history"><summary>Activity history <span>{(history||[]).length} entries</span></summary>{(history||[]).length?<div className="savings-history-list">{[...(history||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||"")).map(item=><div className="savings-history-item" key={item.id}><span className={"savings-history-icon "+(item.type==="add"?"deposit":"withdrawal")}>{item.type==="add"?<ArrowDownLeft size={15}/>:<ArrowUpRight size={15}/>}</span><div><strong>{item.type==="add"?"Deposit":"Withdrawal"}</strong><small>{item.date?new Date(item.date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"Date unavailable"}</small></div><b className={item.type==="add"?"positive":"negative"}>{item.type==="add"?"+":"−"}{money(Number(item.amount||0),data.currency)}</b></div>)}</div>:<p className="savings-history-empty">No activity recorded yet. Older balance changes were not saved in the history.</p>}</details>;
   const deleteGoal = id => { const goal=(data.goals||[]).find(g=>g.id===id); if(goal)setConfirmDialog({type:"goal",id,name:goal.name}); };
   const confirmSensitiveAction = () => { if(!confirmDialog)return; let saved=false;if(confirmDialog.type==="goal"){saved=save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});if(saved)setNotice("Savings goal deleted");} else if(confirmDialog.type==="pot"){saved=save({...data,pots:(data.pots||[]).filter(p=>p.id!==confirmDialog.id)});if(saved)setNotice("Savings pot deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){saved=save({...data,entries:[]});if(saved)setNotice("All transactions cleared");} else return;if(!saved)return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
-  const exportData = () => { const exportedAt=new Date().toISOString(); const backup={...data,backupVersion:2,exportedAt,app:"Ledger"}; const json=JSON.stringify(backup,null,2); const blob=new Blob([json],{type:"application/json"}); const a=document.createElement("a"); const href=URL.createObjectURL(blob); a.href=href; a.download="ledger-backup.json"; a.click(); URL.revokeObjectURL(href); const record={id:exportedAt,createdAt:exportedAt,sizeBytes:blob.size,transactions:data.entries.length}; const history=[record,...readExportHistory()].slice(0,10); try{localStorage.setItem(EXPORT_KEY,exportedAt);localStorage.setItem(EXPORT_HISTORY_KEY,JSON.stringify(history));}catch{} setLastExport(exportedAt);setExportHistory(history); };
+  const exportData = async () => {
+    try {
+      await lastSavePromise.current;
+      if(saveState==="error") throw new Error("Resolve the local save error before exporting.");
+      const exportedAt=new Date().toISOString();
+      const backup={...data,backupVersion:2,exportedAt,app:"Ledger"};
+      const json=JSON.stringify(backup);
+      const validation=validateLedgerBackup(JSON.parse(json));
+      if(!validation.valid) throw new Error(validation.error||"Backup validation failed");
+      const blob=new Blob([json],{type:"application/json"});
+      const downloaded=JSON.parse(await blob.text());
+      const verified=validateLedgerBackup(downloaded);
+      if(!verified.valid) throw new Error(verified.error||"Downloaded backup verification failed");
+      const a=document.createElement("a"),href=URL.createObjectURL(blob);
+      a.href=href;a.download="ledger-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+      const record={id:exportedAt,createdAt:exportedAt,sizeBytes:blob.size,transactions:data.entries.length,verified:true};
+      const history=[record,...readExportHistory()].slice(0,10);
+      try{localStorage.setItem(EXPORT_KEY,exportedAt);localStorage.setItem(EXPORT_HISTORY_KEY,JSON.stringify(history));}catch{}
+      setLastExport(exportedAt);setExportHistory(history);
+      setNotice("Backup exported and verified: "+data.entries.length+" transactions and supported data sections.");
+    } catch(error) { setNotice("Backup export failed verification: "+(error?.message||"unknown error")); }
+  };
   const importData = async (file,mappingOverride=null) => {
     try {
       if(!file) return;
