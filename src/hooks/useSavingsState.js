@@ -9,5 +9,5 @@ export default function useSavingsState(today) {
   const [contribution,setContribution] = useState({});
   const [goalPlanDraft,setGoalPlanDraft] = useState({});
   const [goalScenarioDraft,setGoalScenarioDraft] = useState({});
-  return { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft };
+  return { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft, setShowArchivedSavings, setGoalHistoryTooltip, setGoalForm, setPotForm, setPotAmounts, setContribution, setGoalPlanDraft, setGoalScenarioDraft };
 }

@@ -23,5 +23,5 @@ export default function useTransactionState(today) {
   const [showAdvancedFilters,setShowAdvancedFilters] = useState(false);
   const [deletedEntry,setDeletedEntry] = useState(null);
   const [form,setForm] = useState({title:"",amount:"",type:"expense",category:"Everyday",account:"card",fromAccount:"card",toAccount:"cash",date:today(),note:"",tags:""});
-  return { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form };
+  return { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form, setShowForm, setTemplateName, setEditingId, setPendingDelete, setBulkDeleteConfirm, setBulkCategoryPreview, setSearch, setSelectedEntryIds, setTransactionPage, setSavedFilterName, setImportPreview, setFilter, setDateFrom, setDateTo, setAccountFilter, setCategoryFilter, setTagFilter, setMinAmount, setMaxAmount, setShowAdvancedFilters, setDeletedEntry, setForm };
 }

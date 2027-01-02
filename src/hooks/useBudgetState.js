@@ -5,5 +5,5 @@ export default function useBudgetState(today) {
   const [budgetTemplateName,setBudgetTemplateName] = useState("");
   const [budgetTemplateSelected,setBudgetTemplateSelected] = useState("");
   const [budgetCopyTargetMonth,setBudgetCopyTargetMonth] = useState(advanceCalendarMonths(today(),1).slice(0,7));
-  return { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth };
+  return { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth, setBudgetOverrideForm, setBudgetTemplateName, setBudgetTemplateSelected, setBudgetCopyTargetMonth };
 }

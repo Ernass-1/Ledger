@@ -8,5 +8,5 @@ export default function useReportingState(today) {
   const [reportCategory,setReportCategory] = useState("All");
   const [recapYear,setRecapYear] = useState(String(new Date().getFullYear()));
   const [categoryCompareMode,setCategoryCompareMode] = useState("month");
-  return { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode };
+  return { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode, setReportMonth, setReportFrom, setReportTo, setReportType, setReportCategory, setRecapYear, setCategoryCompareMode };
 }

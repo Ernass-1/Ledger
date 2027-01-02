@@ -94,12 +94,12 @@ const spreadsheetPreviewCounts = (rows, mapping, kind, existingEntries = []) => 
 export default function App() {
   const [saveState,setSaveState] = useState("saved");
   const { data,setData,storageMode,setStorageMode,storageWriteVersion,storageRevision,storageNextRevision,pendingSaveRef,lastSavePromise,autoBackups,setAutoBackups,backupPreview,setBackupPreview,storageEstimate,storageNotice } = useLedgerStorage(read,setSaveState);
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
-  const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth } = useBudgetState(today);
-  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft } = useSavingsState(today);
-  const { subscriptionForm, recurringForm } = useSubscriptionState(today);
-  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode } = useReportingState(today);
-  const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm } = useForecastingState(today);
+  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form, setShowForm, setTemplateName, setEditingId, setPendingDelete, setBulkDeleteConfirm, setBulkCategoryPreview, setSearch, setSelectedEntryIds, setTransactionPage, setSavedFilterName, setImportPreview, setFilter, setDateFrom, setDateTo, setAccountFilter, setCategoryFilter, setTagFilter, setMinAmount, setMaxAmount, setShowAdvancedFilters, setDeletedEntry, setForm } = useTransactionState(today);
+  const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth, setBudgetOverrideForm, setBudgetTemplateName, setBudgetTemplateSelected, setBudgetCopyTargetMonth } = useBudgetState(today);
+  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft, setShowArchivedSavings, setGoalHistoryTooltip, setGoalForm, setPotForm, setPotAmounts, setContribution, setGoalPlanDraft, setGoalScenarioDraft } = useSavingsState(today);
+  const { subscriptionForm, recurringForm, setSubscriptionForm, setRecurringForm } = useSubscriptionState(today);
+  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode, setReportMonth, setReportFrom, setReportTo, setReportType, setReportCategory, setRecapYear, setCategoryCompareMode } = useReportingState(today);
+  const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm, setReminderForm, setPlanForm, setScenarioName, setScenarioNote, setScenarioSelected, setScenarioHorizon, setScenarioItemForm } = useForecastingState(today);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
   const [theme,setTheme] = useState(()=>{try{return localStorage.getItem("ledger.theme")==="dark"?"dark":"light";}catch{return "light";}});
