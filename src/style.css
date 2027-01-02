@@ -1943,7 +1943,7 @@ button[type="button"] > span {
 .goals-creation-disclosure>summary::-webkit-details-marker,.goals-archive-disclosure>summary::-webkit-details-marker{display:none}
 .goals-creation-disclosure>summary::after,.goals-archive-disclosure>summary::after{content:"+";margin-left:auto;display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--ui-surface-soft,#f1f5f0);color:var(--ui-muted,#526b58);font-size:18px}
 .goals-creation-disclosure[open]>summary::after,.goals-archive-disclosure[open]>summary::after{content:"−"}
-.goals-creation-disclosure>summary small{display:block;margin-left:auto;margin-right:8px;color:var(--ui-muted,#59685d);font-size:11px;font-weight:500}
+.goals-creation-disclosure>summary small{display:block;margin-left:auto;margin-right:8px;color:#4f5c52;font-size:11px;font-weight:500}
 .goals-creation-disclosure[open]>form,.goals-archive-disclosure[open]>.history-snapshot-row{border-top:1px solid var(--ui-border,#e1e8e1)}
 .goals-creation-disclosure .goal-create{margin:0;border:0;border-radius:0;box-shadow:none;padding:16px}
 .goals-archive-disclosure[open]>.history-snapshot-row{padding:12px 16px}
@@ -1960,7 +1960,3 @@ button[type="button"] > span {
 .insights-group>.insights-disclosure[open] > .monthly-panel{max-height:min(66vh,680px)}
 .insights-group>.insights-disclosure[open] > :not(summary) :where(table,.category-comparison-list,.yearly-recap-chart){max-width:100%}
 @media(max-width:600px){.insights-group>.insights-disclosure[open] > :not(summary){max-height:62vh}}
-
-/* Accessible helper text in the Goals creation disclosures. */
-.goals-creation-disclosure>summary small{color:#4f5c52}
-.theme-dark .goals-creation-disclosure>summary small{color:#c0cbc2}
