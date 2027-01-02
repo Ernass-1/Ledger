@@ -165,7 +165,7 @@ export default function App() {
       const snapshotIndex=netWorthSnapshots.findIndex(item=>item.date===snapshot.date);
       if(snapshotIndex>=0)netWorthSnapshots[snapshotIndex]=snapshot;else netWorthSnapshots.push(snapshot);
       const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:netWorthSnapshots.slice(-730)};
-      const changed=JSON.stringify(data)!==JSON.stringify(complete);
+      const changed=next!==data;
       if(changed && data?.entries) {
         const day=today();
         if(!autoBackups.some(item=>item.id===day)) {
@@ -235,20 +235,22 @@ export default function App() {
     popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ledger report — ${escapeHTML(monthLabel)}</title><style>body{font:14px Arial,sans-serif;color:#202923;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:26px;margin:0 0 5px}.muted{color:#66736a;font-size:12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}.tile{border:1px solid #dfe5df;border-radius:8px;padding:14px}.tile span{display:block;color:#66736a;font-size:11px}.tile strong{display:block;font-size:18px;margin-top:8px}h2{font-size:16px;margin:28px 0 10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #e6eae6}th{background:#f3f5f2}.amount{text-align:right;white-space:nowrap}.actions{margin:0 0 24px}.actions button{padding:10px 15px;border:0;border-radius:6px;background:#254b3b;color:white;font-weight:600}@media print{body{margin:0 auto;padding:0 8px}.actions{display:none}.tile{break-inside:avoid}tr{break-inside:avoid}}@media(max-width:600px){.summary{grid-template-columns:1fr}}</style></head><body><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div><h1>Monthly finance report</h1><p class="muted">Ledger · ${escapeHTML(monthLabel)} · Generated ${escapeHTML(new Date().toLocaleString())}</p><div class="summary"><div class="tile"><span>Income</span><strong>${escapeHTML(money(reportIncome,data.currency))}</strong></div><div class="tile"><span>Expenses</span><strong>${escapeHTML(money(reportExpenses,data.currency))}</strong></div><div class="tile"><span>Net change</span><strong>${escapeHTML(money(reportIncome-reportExpenses,data.currency))}</strong></div></div><p class="muted">${reportEntries.length} transactions · Transfers: ${escapeHTML(money(reportTransfers,data.currency))} (excluded from net change)</p><h2>Expense categories</h2><table><thead><tr><th>Category</th><th class="amount">Spent</th><th class="amount">Share</th></tr></thead><tbody>${categories||'<tr><td colspan="3">No expenses recorded.</td></tr>'}</tbody></table><h2>Transactions</h2><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="amount">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No transactions recorded for this month.</td></tr>'}</tbody></table><p class="muted" style="margin-top:30px">Generated from the data stored in this Ledger app.</p></body></html>`);
     popup.document.close();popup.focus();
   };
+  const entryAggregates=useMemo(()=>{const byMonth=new Map(),byMonthCategory=new Map(),byDateExpense=new Map();for(const entry of data.entries){if(!validISODate(entry.date))continue;const month=entry.date.slice(0,7);if(!byMonth.has(month))byMonth.set(month,{income:0,expenses:0,count:0});const summary=byMonth.get(month);summary.count++;if(entry.type==="income")summary.income+=Number(entry.amount||0);if(entry.type==="expense"){summary.expenses+=Number(entry.amount||0);const category=entry.category||"Other",key=month+"|"+category;byMonthCategory.set(key,(byMonthCategory.get(key)||0)+Number(entry.amount||0));byDateExpense.set(entry.date,(byDateExpense.get(entry.date)||0)+Number(entry.amount||0));}}return {byMonth,byMonthCategory,byDateExpense};},[data.entries]);
   const monthlyTrend = useMemo(() => {
     const now=new Date(), months=[];
     for(let offset=5;offset>=0;offset--){
       const d=new Date(now.getFullYear(),now.getMonth()-offset,1);
       const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
-      const rows=data.entries.filter(e=>e.date?.slice(0,7)===key&&(key!==today().slice(0,7)||e.date<=today()));
-      const inc=rows.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0);
-      const exp=rows.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
-      months.push({key,label:d.toLocaleDateString(undefined,{month:"short"}),income:inc,expenses:exp,net:inc-exp,count:rows.length});
+      const totals=entryAggregates.byMonth.get(key)||{income:0,expenses:0,count:0};
+      const cutoff=key===today().slice(0,7)?data.entries.filter(e=>e.date?.slice(0,7)===key&&e.date>today()):[];
+      const futureIncome=cutoff.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0),futureExpenses=cutoff.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
+      const inc=totals.income-futureIncome,exp=totals.expenses-futureExpenses;
+      months.push({key,label:d.toLocaleDateString(undefined,{month:"short"}),income:inc,expenses:exp,net:inc-exp,count:totals.count-cutoff.length});
     }
     const scale=Math.max(1,...months.flatMap(m=>[m.income,m.expenses]));
     const average=months.reduce((sum,m)=>sum+m.expenses,0)/months.length;
     return {months,scale,average,highest:months.reduce((best,m)=>m.expenses>best.expenses?m:best,months[0])};
-  },[data.entries]);
+  },[data.entries,entryAggregates]);
   const monthKey = today().slice(0,7);
   const monthEntries = data.entries.filter(e=>e.date?.slice(0,7)===monthKey&&e.date<=today());
   const monthIncome = monthEntries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
@@ -286,7 +288,7 @@ export default function App() {
     return {income,expenses,transfers,net:income-expenses,categories,months,historyCount:history.length,savedIn,savedOut,savedNet:savedIn-savedOut,goalProgress,completedGoals,max,entryCount:entries.length};
   },[data.entries,data.goals,data.pots,recapYear]);
   const budgetHistoryMonths = Array.from({length:6},(_,index)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(5-index));return {key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:d.toLocaleDateString(undefined,{month:"short",year:"2-digit"})};});
-  const budgetHistoryRows = [...new Set([...Object.keys(data.budgets||{}),...Object.values(data.budgetOverrides||{}).flatMap(month=>Object.keys(month||{})),...(data.budgetSnapshots||[]).flatMap(item=>Object.keys(item.budgets||{}))])].sort().map(category=>({category,months:budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);const budget=snapshot?Number(snapshot.budgets?.[category]||0):null;const spent=data.entries.filter(e=>e.type==="expense"&&e.category===category&&e.date?.slice(0,7)===month.key&&isActualRecordedEntry(e,today())).reduce((sum,e)=>sum+Number(e.amount||0),0);return {...month,spent,budget,percent:budget>0?spent/budget*100:0,saved:!!snapshot};})})).filter(row=>row.months.some(month=>month.saved||month.spent>0));
+  const budgetHistoryRows = [...new Set([...Object.keys(data.budgets||{}),...Object.values(data.budgetOverrides||{}).flatMap(month=>Object.keys(month||{})),...(data.budgetSnapshots||[]).flatMap(item=>Object.keys(item.budgets||{}))])].sort().map(category=>({category,months:budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);const budget=snapshot?Number(snapshot.budgets?.[category]||0):null;const spent=entryAggregates.byMonthCategory.get(month.key+"|"+category)||0;return {...month,spent,budget,percent:budget>0?spent/budget*100:0,saved:!!snapshot};})})).filter(row=>row.months.some(month=>month.saved||month.spent>0));
   const budgetVsActualRows=budgetHistoryRows.flatMap(row=>row.months.filter(month=>month.saved).map(month=>({category:row.category,...month,difference:month.budget-month.spent})));
   const budgetVsActualMonths=budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);if(!snapshot)return {...month,saved:false,budget:0,spent:0,difference:0,categories:[]};const categories=Object.keys(snapshot.budgets||{}).filter(category=>Number(snapshot.budgets[category])>0);const budget=categories.reduce((sum,category)=>sum+Number(snapshot.budgets[category]||0),0);const spent=data.entries.filter(entry=>entry.type==="expense"&&entry.date?.slice(0,7)===month.key&&isActualRecordedEntry(entry,today())&&categories.includes(entry.category)).reduce((sum,entry)=>sum+Number(entry.amount||0),0);return {...month,saved:true,budget,spent,difference:budget-spent,categories};});
   const savingsTargetTotal=(data.goals||[]).filter(item=>!item.archived).reduce((sum,item)=>sum+Number(item.target||0),0);
@@ -380,7 +382,7 @@ export default function App() {
   const calendarMonthSchedules = calendarScheduledItems.filter(row=>row.date.slice(0,7)===calendarMonth);
   const calendarScheduledIncome = calendarMonthSchedules.filter(row=>row.item.type==="income").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
   const calendarScheduledExpenses = calendarMonthSchedules.filter(row=>row.item.type==="expense").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
-  const calendarDailySpend = calendarCells.map(date=>({date,amount:data.entries.filter(e=>e.date===date&&e.type==="expense"&&isActualRecordedEntry(e,today())).reduce((sum,e)=>sum+Number(e.amount||0),0)}));
+  const calendarDailySpend = calendarCells.map(date=>({date,amount:date<=today()?(entryAggregates.byDateExpense.get(date)||0):0}));
   const calendarMonthSpend = calendarDailySpend.filter(day=>day.date.slice(0,7)===calendarMonth);
   const calendarSpendMax = Math.max(0,...calendarMonthSpend.map(day=>day.amount));
   const calendarSpendDays = calendarMonthSpend.filter(day=>day.amount>0);
