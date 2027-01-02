@@ -171,9 +171,7 @@ export default function App() {
       const netWorth=calculateNetWorth({cardBalance:summary.cardBalance,cashBalance:summary.cashBalance,assets:next.assets||[],liabilities:next.liabilities||[],peopleBalances:next.peopleBalances||[]});
       const netWorthSnapshots=[...(next.netWorthSnapshots||data.netWorthSnapshots||[])];
       const snapshot={date:today(),value:netWorth,cardBalance:summary.cardBalance,cashBalance:summary.cashBalance,assets:(next.assets||[]).reduce((sum,item)=>sum+Number(item.amount||0),0),liabilities:(next.liabilities||[]).reduce((sum,item)=>sum+Number(item.amount||0),0),peopleOwedToMe:(next.peopleBalances||[]).filter(item=>item.direction==="owed"&&item.status!=="settled").reduce((sum,item)=>sum+Number(item.remaining??item.amount??0),0),peopleIOwe:(next.peopleBalances||[]).filter(item=>item.direction==="owe"&&item.status!=="settled").reduce((sum,item)=>sum+Number(item.remaining??item.amount??0),0),createdAt:new Date().toISOString()};
-      const existingSnapshot=netWorthSnapshots.find(item=>item.date===snapshot.date);if(existingSnapshot){snapshot.manual=existingSnapshot.manual===true;snapshot.note=existingSnapshot.note||"";}
-      const snapshotIndex=netWorthSnapshots.findIndex(item=>item.date===snapshot.date);
-      if(snapshotIndex>=0)netWorthSnapshots[snapshotIndex]=snapshot;else netWorthSnapshots.push(snapshot);
+      const preservedSnapshots=upsertNetWorthSnapshot(netWorthSnapshots,snapshot);
       const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:preservedSnapshots.slice(-730)};
       const changed=next!==data;
       if(changed && data?.entries) {
@@ -202,7 +200,7 @@ export default function App() {
         if(storageWriteVersion.current===writeVersion){
           setSaveState("error");
           setStorageMode("unavailable");
-          setNoticeState("Could not save to IndexedDB. Your changes are still visible but may not survive a reload. Export a backup before leaving.");
+          setNoticeState("Save failed. The uncommitted change was reverted; your last saved data is still available.");
         }
         pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
         return false;
