@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -69,6 +69,16 @@ test("validates historical snapshots, reminders and planned cashflow records",()
   assert.equal(validateLedgerBackup({...base,plannedCashflow:[{title:"Income",date:"2027-01-15",type:"transfer",amount:50}]}).valid,false);
 });
 
+test("shared account classifier gives explicit account priority and handles legacy labels",()=>{
+  assert.equal(classifyTransactionAccount({type:"expense",account:"card",category:"Cash",title:"Opening cash balance"}),"card");
+  assert.equal(classifyTransactionAccount({type:"income",account:"cash",category:"Card",title:"Opening card balance"}),"cash");
+  assert.equal(classifyTransactionAccount({type:"income",category:"Cash"}),"cash");
+  assert.equal(classifyTransactionAccount({type:"expense",category:"Card"}),"card");
+  assert.equal(classifyTransactionAccount({type:"expense",title:"Opening cash balance"}),"cash");
+  assert.equal(classifyTransactionAccount({type:"transfer",fromAccount:"card",toAccount:"cash"}),null);
+  assert.equal(classifyTransactionAccount({type:"expense",account:"cash"}),"cash");
+  assert.equal(classifyTransactionAccount({type:"expense"}),null);
+});
 test("explicit account classification takes precedence over conflicting legacy labels",()=>{
   const result=calculateFinancialSummary([
     {type:"income",amount:100,account:"cash",category:"Card",title:"Opening card balance"},
