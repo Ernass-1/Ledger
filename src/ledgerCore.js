@@ -242,3 +242,10 @@ export const restrictSelectionToVisible = (selectedIds, visibleIds) => {
   const visible = new Set(visibleIds || []);
   return [...new Set(selectedIds || [])].filter(id => visible.has(id));
 };
+
+
+export const detectSpreadsheetImportKind = detected =>
+  detected?.type >= 0 || detected?.description >= 0 || detected?.amount >= 0 ? "transactions" : "balances";
+
+export const getMissingTransactionMappings = mapping =>
+  ["date", "type", "category", "description", "amount", "account"].filter(field => !Number.isInteger(mapping?.[field]) || mapping[field] < 0);
