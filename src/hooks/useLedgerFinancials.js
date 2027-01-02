@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { classifyTransactionAccount } from "../ledgerCore.js";
 
 export function useLedgerFinancials({
   data, chartMetrics, categoryCompareMode, recapYear,
@@ -83,7 +84,7 @@ export function useLedgerFinancials({
     let total=0,card=0,cash=0;const byDate=new Map();
     ordered.forEach(e=>{
       const change=e.type==="transfer"?0:(e.type==="income"?1:-1)*Number(e.amount||0);total+=change;
-      const account=e.account==="cash"||e.category==="Cash"||/opening cash balance/i.test(e.title||"")?"cash":e.account==="card"||e.category==="Card"||/opening card balance/i.test(e.title||"")?"card":null;
+      const account=classifyTransactionAccount(e);
       if(e.type==="transfer"){if(e.fromAccount==="card")card-=Number(e.amount||0);if(e.toAccount==="card")card+=Number(e.amount||0);if(e.fromAccount==="cash")cash-=Number(e.amount||0);if(e.toAccount==="cash")cash+=Number(e.amount||0);}else{if(account==="card")card+=change;if(account==="cash")cash+=change;}
       byDate.set(e.date,{date:e.date,total,card,cash});
     });
@@ -101,7 +102,7 @@ export function useLedgerFinancials({
     return {w,h,series,first:balanceHistory[0],last:balanceHistory[balanceHistory.length-1]};
   },[balanceHistory,chartMetrics]);
 
-  const filtered=useMemo(()=>data.entries.filter(e=>(filter==="All"||e.type===filter.toLowerCase())&&(e.title+" "+e.category+" "+(e.note||"")+" "+(e.tags||[]).join(" ")).toLowerCase().includes(search.toLowerCase())&&(!dateFrom||e.date>=dateFrom)&&(!dateTo||e.date<=dateTo)&&(accountFilter==="All"||(e.type==="transfer"?(e.fromAccount===accountFilter||e.toAccount===accountFilter):(e.account||"card")===accountFilter))&&(categoryFilter==="All"||(e.category||"Other")===categoryFilter)&&(!minAmount||Number(e.amount)>=Number(minAmount))&&(!maxAmount||Number(e.amount)<=Number(maxAmount))&&(tagFilter==="All"||(e.tags||[]).includes(tagFilter))).sort((a,b)=>b.date.localeCompare(a.date)),[data.entries,filter,search,dateFrom,dateTo,accountFilter,categoryFilter,minAmount,maxAmount,tagFilter]);
+  const filtered=useMemo(()=>data.entries.filter(e=>(filter==="All"||e.type===filter.toLowerCase())&&(e.title+" "+e.category+" "+(e.note||"")+" "+(e.tags||[]).join(" ")).toLowerCase().includes(search.toLowerCase())&&(!dateFrom||e.date>=dateFrom)&&(!dateTo||e.date<=dateTo)&&(accountFilter==="All"||(e.type==="transfer"?(e.fromAccount===accountFilter||e.toAccount===accountFilter):classifyTransactionAccount(e)===accountFilter))&&(categoryFilter==="All"||(e.category||"Other")===categoryFilter)&&(!minAmount||Number(e.amount)>=Number(minAmount))&&(!maxAmount||Number(e.amount)<=Number(maxAmount))&&(tagFilter==="All"||(e.tags||[]).includes(tagFilter))).sort((a,b)=>b.date.localeCompare(a.date)),[data.entries,filter,search,dateFrom,dateTo,accountFilter,categoryFilter,minAmount,maxAmount,tagFilter]);
 
   return {monthKey,monthEntries,monthIncome,monthExpenses,previousMonthKey,previousMonthEntries,previousIncome,previousExpenses,expenseByCategory,maxCategorySpend,monthlyTrend,categoryComparison,yearlyRecap,smartInsights,budgetCategories,budgetRows,budgetHistoryMonths,budgetHistoryRows,balanceHistory,chart,filtered};
 }
