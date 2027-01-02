@@ -5,7 +5,6 @@ import TransactionDialog from "./components/TransactionDialog.jsx";
 import ActionConfirmationDialog from "./components/ActionConfirmationDialog.jsx";
 import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage } from "./ledgerStorage.js";
-import { useLedgerFinancials } from "./hooks/useLedgerFinancials.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -180,15 +179,115 @@ export default function App() {
     popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ledger report — ${escapeHTML(monthLabel)}</title><style>body{font:14px Arial,sans-serif;color:#202923;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:26px;margin:0 0 5px}.muted{color:#66736a;font-size:12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}.tile{border:1px solid #dfe5df;border-radius:8px;padding:14px}.tile span{display:block;color:#66736a;font-size:11px}.tile strong{display:block;font-size:18px;margin-top:8px}h2{font-size:16px;margin:28px 0 10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #e6eae6}th{background:#f3f5f2}.amount{text-align:right;white-space:nowrap}.actions{margin:0 0 24px}.actions button{padding:10px 15px;border:0;border-radius:6px;background:#254b3b;color:white;font-weight:600}@media print{body{margin:0 auto;padding:0 8px}.actions{display:none}.tile{break-inside:avoid}tr{break-inside:avoid}}@media(max-width:600px){.summary{grid-template-columns:1fr}}</style></head><body><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div><h1>Monthly finance report</h1><p class="muted">Ledger · ${escapeHTML(monthLabel)} · Generated ${escapeHTML(new Date().toLocaleString())}</p><div class="summary"><div class="tile"><span>Income</span><strong>${escapeHTML(money(reportIncome,data.currency))}</strong></div><div class="tile"><span>Expenses</span><strong>${escapeHTML(money(reportExpenses,data.currency))}</strong></div><div class="tile"><span>Net change</span><strong>${escapeHTML(money(reportIncome-reportExpenses,data.currency))}</strong></div></div><p class="muted">${reportEntries.length} transactions · Transfers: ${escapeHTML(money(reportTransfers,data.currency))} (excluded from net change)</p><h2>Expense categories</h2><table><thead><tr><th>Category</th><th class="amount">Spent</th><th class="amount">Share</th></tr></thead><tbody>${categories||'<tr><td colspan="3">No expenses recorded.</td></tr>'}</tbody></table><h2>Transactions</h2><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="amount">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No transactions recorded for this month.</td></tr>'}</tbody></table><p class="muted" style="margin-top:30px">Generated from the data stored in this Ledger app.</p></body></html>`);
     popup.document.close();popup.focus();
   };
-  const {
-    monthKey, monthEntries, monthIncome, monthExpenses, previousMonthKey,
-    previousMonthEntries, previousIncome, previousExpenses, expenseByCategory,
-    maxCategorySpend, monthlyTrend, categoryComparison, yearlyRecap, smartInsights,
-    budgetCategories, budgetRows, budgetHistoryMonths, budgetHistoryRows, balanceHistory, chart, filtered
-  } = useLedgerFinancials({
-    data, chartMetrics, categoryCompareMode, recapYear, filter, search, dateFrom,
-    dateTo, accountFilter, categoryFilter, minAmount, maxAmount, tagFilter
-  });
+  const monthlyTrend = useMemo(() => {
+    const now=new Date(), months=[];
+    for(let offset=5;offset>=0;offset--){
+      const d=new Date(now.getFullYear(),now.getMonth()-offset,1);
+      const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      const rows=data.entries.filter(e=>e.date?.slice(0,7)===key);
+      const inc=rows.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0);
+      const exp=rows.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
+      months.push({key,label:d.toLocaleDateString(undefined,{month:"short"}),income:inc,expenses:exp,net:inc-exp,count:rows.length});
+    }
+    const scale=Math.max(1,...months.flatMap(m=>[m.income,m.expenses]));
+    const average=months.reduce((sum,m)=>sum+m.expenses,0)/months.length;
+    return {months,scale,average,highest:months.reduce((best,m)=>m.expenses>best.expenses?m:best,months[0])};
+  },[data.entries]);
+  const monthKey = today().slice(0,7);
+  const monthEntries = data.entries.filter(e=>e.date?.slice(0,7)===monthKey);
+  const monthIncome = monthEntries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount),0);
+  const monthExpenses = monthEntries.filter(e=>e.type==="expense").reduce((s,e)=>s+Number(e.amount),0);
+  const previousMonthKey = (() => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); })();
+  const previousMonthEntries = data.entries.filter(e=>e.date?.slice(0,7)===previousMonthKey);
+  const previousIncome = previousMonthEntries.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount),0);
+  const previousExpenses = previousMonthEntries.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount),0);
+  const expenseByCategory = Object.entries(monthEntries.filter(e=>e.type==="expense").reduce((groups,e)=>{groups[e.category||"Other"]=(groups[e.category||"Other"]||0)+Number(e.amount);return groups;},{})).map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount);
+  const maxCategorySpend = Math.max(1,...expenseByCategory.map(x=>x.amount));
+  const categoryComparison = useMemo(() => {
+    const currentDate=today(), year=Number(currentDate.slice(0,4)), month=Number(currentDate.slice(5,7));
+    const currentStart=categoryCompareMode==="year"?String(year):currentDate.slice(0,7);
+    const previousStart=categoryCompareMode==="year"?String(year-1):(()=>{const d=new Date(year,month-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");})();
+    const cutoff=categoryCompareMode==="year"?currentDate.slice(5):currentDate.slice(8);
+    const collect=(start,limit)=>data.entries.filter(e=>e.type==="expense"&&e.date&&(categoryCompareMode==="year"?e.date.slice(0,4)===start&&e.date.slice(5)<=limit:e.date.slice(0,7)===start)).reduce((groups,e)=>{const key=e.category||"Other";groups[key]=(groups[key]||0)+Number(e.amount||0);return groups;},{});
+    const current=collect(currentStart,cutoff), previous=collect(previousStart,cutoff);
+    const rows=[...new Set([...Object.keys(current),...Object.keys(previous)])].map(category=>{const now=current[category]||0,before=previous[category]||0,diff=now-before;return {category,current:now,previous:before,diff,percent:before>0?diff/before*100:null};}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+    const currentLabel=categoryCompareMode==="year"?String(year)+" year to date":new Date(currentStart+"-01T12:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"});
+    const previousLabel=categoryCompareMode==="year"?String(year-1)+" same period":new Date(previousStart+"-01T12:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"});
+    return {rows,currentLabel,previousLabel,totalCurrent:rows.reduce((sum,row)=>sum+row.current,0),totalPrevious:rows.reduce((sum,row)=>sum+row.previous,0)};
+  },[data.entries,categoryCompareMode]);
+  const yearlyRecap = useMemo(() => {
+    const year=String(recapYear), entries=data.entries.filter(e=>e.date?.slice(0,4)===year);
+    const income=entries.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0);
+    const expenses=entries.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
+    const transfers=entries.filter(e=>e.type==="transfer").reduce((sum,e)=>sum+Number(e.amount||0),0);
+    const categories=Object.entries(entries.filter(e=>e.type==="expense").reduce((groups,e)=>{const key=e.category||"Other";groups[key]=(groups[key]||0)+Number(e.amount||0);return groups;},{})).map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount);
+    const months=Array.from({length:12},(_,i)=>{const key=year+"-"+String(i+1).padStart(2,"0"),rows=entries.filter(e=>e.date?.slice(0,7)===key);const inc=rows.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0),exp=rows.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);return {key,label:new Date(Number(year),i,1).toLocaleDateString(undefined,{month:"short"}),income:inc,expenses:exp,net:inc-exp};});
+    const history=[...(data.goals||[]),...(data.pots||[])].flatMap(item=>(item.history||[]).filter(h=>h.date?.slice(0,4)===year));
+    const savedIn=history.filter(h=>h.type==="add").reduce((sum,h)=>sum+Number(h.amount||0),0),savedOut=history.filter(h=>h.type==="withdraw").reduce((sum,h)=>sum+Number(h.amount||0),0);
+    const goalProgress=(data.goals||[]).reduce((sum,g)=>sum+Math.min(Number(g.current||0),Number(g.target||0)),0);
+    const completedGoals=(data.goals||[]).filter(g=>Number(g.target)>0&&Number(g.current||0)>=Number(g.target)).length;
+    const max=Math.max(1,...months.flatMap(m=>[m.income,m.expenses]));
+    return {income,expenses,transfers,net:income-expenses,categories,months,historyCount:history.length,savedIn,savedOut,savedNet:savedIn-savedOut,goalProgress,completedGoals,max,entryCount:entries.length};
+  },[data.entries,data.goals,data.pots,recapYear]);
+  const budgetHistoryMonths = Array.from({length:6},(_,index)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(5-index));return {key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:d.toLocaleDateString(undefined,{month:"short",year:"2-digit"})};});
+  const budgetHistoryRows = [...new Set([...Object.keys(data.budgets||{}),...(data.budgetSnapshots||[]).flatMap(item=>Object.keys(item.budgets||{}))])].sort().map(category=>({category,months:budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);const budget=snapshot?Number(snapshot.budgets?.[category]||0):null;const spent=data.entries.filter(e=>e.type==="expense"&&e.category===category&&e.date?.slice(0,7)===month.key).reduce((sum,e)=>sum+Number(e.amount||0),0);return {...month,spent,budget,percent:budget>0?spent/budget*100:0,saved:!!snapshot};})})).filter(row=>row.months.some(month=>month.saved||month.spent>0));
+  const addReminder = event => {event.preventDefault();const amount=reminderForm.amount===""?null:Number(reminderForm.amount);if(!reminderForm.title.trim()||!validISODate(reminderForm.date)||(amount!==null&&(!(amount>0)||!Number.isFinite(amount))))return;if(save({...data,reminders:[...(data.reminders||[]),{id:crypto.randomUUID(),title:reminderForm.title.trim(),date:reminderForm.date,amount,note:reminderForm.note.trim(),done:false}]})){setReminderForm({title:"",date:today(),amount:"",note:""});setNotice("Reminder saved");}};
+  const toggleReminder = id => save({...data,reminders:(data.reminders||[]).map(item=>item.id===id?{...item,done:!item.done}:item)});
+  const deleteReminder = id => save({...data,reminders:(data.reminders||[]).filter(item=>item.id!==id)});
+  const addCashflowPlan = event => {event.preventDefault();const amount=Number(planForm.amount);if(!planForm.title.trim()||!validISODate(planForm.date)||!(amount>0))return;if(save({...data,plannedCashflow:[...(data.plannedCashflow||[]),{id:crypto.randomUUID(),title:planForm.title.trim(),date:planForm.date,type:planForm.type,amount}]})){setPlanForm({title:"",date:today(),type:"expense",amount:""});setNotice("Planned cash-flow item added");}};
+  const deleteCashflowPlan = id => save({...data,plannedCashflow:(data.plannedCashflow||[]).filter(item=>item.id!==id)});
+  const addCashflowScenario = event => {event.preventDefault();const name=scenarioName.trim();if(!name)return;const item={id:crypto.randomUUID(),name,items:[],createdAt:new Date().toISOString()};if(save({...data,cashflowScenarios:[...(data.cashflowScenarios||[]),item]})){setScenarioSelected(item.id);setScenarioName("");setNotice("Scenario created");}};
+  const addScenarioItem = event => {event.preventDefault();const amount=Number(scenarioItemForm.amount);if(!scenarioSelected||!scenarioItemForm.title.trim()||!validISODate(scenarioItemForm.date)||!(amount>0)||!Number.isFinite(amount))return;const item={id:crypto.randomUUID(),title:scenarioItemForm.title.trim(),date:scenarioItemForm.date,type:scenarioItemForm.type,amount};if(save({...data,cashflowScenarios:(data.cashflowScenarios||[]).map(scenario=>scenario.id===scenarioSelected?{...scenario,items:[...(scenario.items||[]),item]}:scenario)})){setScenarioItemForm({title:"",date:today(),type:"expense",amount:""});setNotice("Scenario assumption added");}};
+  const deleteCashflowScenario = id => {if(save({...data,cashflowScenarios:(data.cashflowScenarios||[]).filter(item=>item.id!==id)})){if(scenarioSelected===id)setScenarioSelected("");setNotice("Scenario deleted");}};
+  const deleteScenarioItem = (scenarioId,itemId) => save({...data,cashflowScenarios:(data.cashflowScenarios||[]).map(scenario=>scenario.id===scenarioId?{...scenario,items:(scenario.items||[]).filter(item=>item.id!==itemId)}:scenario)});
+  const editScenarioName = scenario => openEditModal("Rename scenario",[{key:"name",label:"Scenario name",value:scenario.name,required:true}],values=>{const name=values.name.trim();if(!name)return false;if(!save({...data,cashflowScenarios:(data.cashflowScenarios||[]).map(item=>item.id===scenario.id?{...item,name}:item)}))return false;setNotice("Scenario renamed");return true;});
+  const editScenarioItem = (scenario,item) => openEditModal("Edit scenario assumption",[{key:"title",label:"Description",value:item.title,required:true},{key:"date",label:"Date",value:item.date,type:"date",required:true},{key:"type",label:"Type",value:item.type,type:"select",options:["income","expense"]},{key:"amount",label:"Amount",value:item.amount,type:"number",min:"0.01",step:"0.01",required:true}],values=>{const amount=Number(values.amount);if(!values.title.trim()||!validISODate(values.date)||!(amount>0))return false;if(!save({...data,cashflowScenarios:(data.cashflowScenarios||[]).map(row=>row.id===scenario.id?{...row,items:(row.items||[]).map(entry=>entry.id===item.id?{...entry,title:values.title.trim(),date:values.date,type:values.type,amount}:entry)}:row)}))return false;setNotice("Scenario assumption updated");return true;});
+  const archiveSavingsItem = (kind,id,archived=true) => {const key=kind==="goal"?"goals":"pots";if(!save({...data,[key]:(data[key]||[]).map(item=>item.id===id?{...item,archived}:item)}))return;setNotice(archived?(kind==="goal"?"Goal archived":"Pot archived"):(kind==="goal"?"Goal restored":"Pot restored"));};
+
+
+  const smartInsights = useMemo(() => {
+    const totals = rows => rows.filter(e=>e.type==="expense").reduce((groups,e)=>{const key=e.category||"Other";groups[key]=(groups[key]||0)+Number(e.amount||0);return groups;},{});
+    const currentTotals=totals(monthEntries),previousTotals=totals(previousMonthEntries);
+    const categoryChanges=Object.entries(previousTotals).map(([category,previous])=>({category,previous,current:currentTotals[category]||0,change:(currentTotals[category]||0)-previous})).filter(x=>x.previous>0&&x.current>x.previous*1.2).sort((a,b)=>b.change-a.change).slice(0,3);
+    const cutoffDate=new Date();cutoffDate.setDate(cutoffDate.getDate()-90);
+    const cutoff=[cutoffDate.getFullYear(),String(cutoffDate.getMonth()+1).padStart(2,"0"),String(cutoffDate.getDate()).padStart(2,"0")].join("-");
+    const baseline={};
+    data.entries.filter(e=>e.type==="expense"&&e.date>=cutoff&&e.date<monthKey+"-01").forEach(e=>{const key=e.category||"Other";(baseline[key]??=[]).push(Number(e.amount||0));});
+    const unusual=monthEntries.filter(e=>e.type==="expense").map(e=>{const values=baseline[e.category||"Other"]||[];const average=values.length?values.reduce((sum,n)=>sum+n,0)/values.length:0;return {...e,baselineCount:values.length,baselineAverage:average};}).filter(e=>e.baselineCount>=3&&e.amount>=e.baselineAverage*2).sort((a,b)=>b.amount-a.amount).slice(0,3);
+    return {categoryChanges,unusual,topCategory:expenseByCategory[0]||null};
+  },[data.entries,monthKey,previousMonthKey]);
+  const budgetCategories = [...new Set([...expenseCategories,...(data.categories?.expense||[]),...Object.keys(data.budgets||{}),...data.entries.filter(e=>e.type==="expense").map(e=>e.category||"Other")])].sort((a,b)=>a.localeCompare(b));
+  const budgetRows = budgetCategories.filter(category=>Number(data.budgets?.[category])>0).map(category=>{const baseBudget=Number(data.budgets[category]),previousSpent=previousMonthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0),rollover=data.budgetRollover?.[category]===true?Math.max(0,baseBudget-previousSpent):0;return {category,baseBudget,rollover,budget:baseBudget+rollover,spent:monthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0)};}).sort((a,b)=>b.spent/b.budget-a.spent/a.budget);
+  const balanceHistory = useMemo(() => {
+    const ordered = [...data.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+    let total=0, card=0, cash=0;
+    const byDate = new Map();
+    ordered.forEach(e => {
+      const change=e.type==="transfer"?0:(e.type==="income"?1:-1)*Number(e.amount||0);
+      total+=change;
+      const account=e.account==="cash"||e.category==="Cash"||/opening cash balance/i.test(e.title||"")?"cash":e.account==="card"||e.category==="Card"||/opening card balance/i.test(e.title||"")?"card":null;
+      if(e.type==="transfer"){if(e.fromAccount==="card")card-=Number(e.amount||0);if(e.toAccount==="card")card+=Number(e.amount||0);if(e.fromAccount==="cash")cash-=Number(e.amount||0);if(e.toAccount==="cash")cash+=Number(e.amount||0);}else{if(account==="card")card+=change;if(account==="cash")cash+=change;}
+      byDate.set(e.date,{date:e.date,total,card,cash});
+    });
+    return [...byDate.values()];
+  },[data.entries]);
+  const chart = useMemo(() => {
+    const w=720,h=220,left=12,right=12,top=16,bottom=28;
+    if(!balanceHistory.length) return null;
+    const colors={total:"#397653",card:"#4776b8",cash:"#c17a45"};
+    const keys=chartMetrics.length?chartMetrics:["total"];
+    const vals=balanceHistory.flatMap(p=>keys.map(k=>p[k]));
+    const min=Math.min(0,...vals),max=Math.max(0,...vals),span=max-min||1;
+    const x=i=>left+(balanceHistory.length===1?(w-left-right)/2:i*(w-left-right)/(balanceHistory.length-1));
+    const y=v=>top+(max-v)/span*(h-top-bottom);
+    const series=keys.map(key=>{
+      const coords=balanceHistory.map((p,i)=>[x(i),y(p[key])]);
+      const path=coords.length<3?coords.map((p,i)=>(i?"L":"M")+p[0]+","+p[1]).join(" "):coords.slice(1).reduce((d,p,i)=>{const prev=coords[i],mid=(prev[0]+p[0])/2;return d+" Q"+prev[0]+","+prev[1]+" "+mid+","+((prev[1]+p[1])/2);},"M"+coords[0][0]+","+coords[0][1])+" T"+coords[coords.length-1][0]+","+coords[coords.length-1][1];
+      return {key,color:colors[key],coords,path};
+    });
+    return {w,h,series,first:balanceHistory[0],last:balanceHistory[balanceHistory.length-1]};
+  },[balanceHistory,chartMetrics]);
+  const filtered = useMemo(()=>data.entries.filter(e=>(filter==="All"||e.type===filter.toLowerCase()) && (e.title+" "+e.category+" "+(e.note||"")+" "+(e.tags||[]).join(" ")).toLowerCase().includes(search.toLowerCase()) && (!dateFrom||e.date>=dateFrom) && (!dateTo||e.date<=dateTo) && (accountFilter==="All"||(e.type==="transfer"?(e.fromAccount===accountFilter||e.toAccount===accountFilter):(e.account||"card")===accountFilter)) && (categoryFilter==="All"||(e.category||"Other")===categoryFilter) && (!minAmount||Number(e.amount)>=Number(minAmount)) && (!maxAmount||Number(e.amount)<=Number(maxAmount)) && (tagFilter==="All"||(e.tags||[]).includes(tagFilter))).sort((a,b)=>b.date.localeCompare(a.date)),[data.entries,filter,search,dateFrom,dateTo,accountFilter,categoryFilter,minAmount,maxAmount,tagFilter]);
   const calendarFirst = new Date(calendarMonth+"-01T12:00:00");
   const calendarStart = new Date(calendarFirst); calendarStart.setDate(1-calendarFirst.getDay());
   const calendarCells = Array.from({length:42},(_,i)=>{const d=new Date(calendarStart);d.setDate(calendarStart.getDate()+i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");});
