@@ -21,5 +21,7 @@ test("mobile More navigation supports touch, keyboard dismissal and accessible s
   await menu.getByRole("button", { name: "Settings" }).click();
   await expect(page.locator(".settings-page-heading h1")).toHaveText("Settings");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(results.violations.filter(item => ["critical", "serious", "moderate"].includes(item.impact)).map(item => item.id)).toEqual([]);
+  const seriousViolations = results.violations.filter(item => ["critical", "serious", "moderate"].includes(item.impact));
+  console.log("Mobile Settings accessibility violations:", JSON.stringify(seriousViolations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary })) }))));
+  expect(seriousViolations.map(item => item.id)).toEqual([]);
 });
