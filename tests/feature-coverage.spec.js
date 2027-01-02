@@ -428,6 +428,13 @@ test.describe("Ledger feature workflows", () => {
       await expect(page.getByText("edited-"+count,{exact:true})).toBeVisible();
       await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries?.some(item=>item.title==="edited-"+count)||false;},{timeout:30000}).toBe(true);
       expect(filterMs).toBeLessThan(30000);
+      if (count === 10000) {
+        const insightsStarted = Date.now();
+        await goTo(page, "Insights");
+        await expect(page.locator(".insights-overview")).toBeVisible({ timeout: 30000 });
+        const insightsRenderMs = Date.now() - insightsStarted;
+        expect(insightsRenderMs, "Insights should render a 10k-transaction ledger without an excessive delay").toBeLessThan(30000);
+      }
     });
   }
 
