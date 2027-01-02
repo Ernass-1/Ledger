@@ -151,8 +151,9 @@ export const validateLedgerBackup = value => {
       (item.amount === undefined || finiteAmount(item.amount, { min: 0.000001 })) &&
       (item.type === undefined || ["income", "expense", "transfer"].includes(item.type))
   };
+  const idRequiredFields = new Set(["goals","pots","recurring","subscriptions","assets","liabilities","peopleBalances","reminders","plannedCashflow","cashflowScenarios","reconciliations","budgetTemplates","templates"]);
   for (const [field, check] of Object.entries(checks)) {
-    if (value[field] !== undefined && (!Array.isArray(value[field]) || value[field].length > 50000 || !value[field].every(item => isRecord(item) && check(item)))) {
+    if (value[field] !== undefined && (!Array.isArray(value[field]) || value[field].length > 50000 || !value[field].every(item => isRecord(item) && (!idRequiredFields.has(field) || (typeof item.id === "string" && item.id.trim().length > 0 && item.id.length <= 160)) && check(item)))) {
       return { valid: false, error: field + " contains an invalid record or unsupported value" };
     }
   }
@@ -170,7 +171,7 @@ const transactionFingerprint = entry => [entry.date, entry.type, String(entry.ti
 export const mergeImportedTransactions = (existing, incoming) => {
   const ids = new Set(existing.map(entry => entry.id).filter(Boolean));
   const legacyCounts = new Map();
-  existing.filter(entry => !entry.id).forEach(entry => { const key = transactionFingerprint(entry); legacyCounts.set(key, (legacyCounts.get(key) || 0) + 1); });
+  existing.forEach(entry => { const key = transactionFingerprint(entry); legacyCounts.set(key, (legacyCounts.get(key) || 0) + 1); });
   const seen = new Set(); let duplicates = 0;
   const entries = incoming.filter(entry => {
     if (entry.id) {
@@ -259,7 +260,7 @@ export const detectSpreadsheetImportKind = detected => {
   const hasAccount=Number.isInteger(detected?.account)&&detected.account>=0;
   // A single generic column such as Amount or Description is not enough to
   // classify a sheet as transactions; balance-history sheets often contain one.
-  return hasAmount&&hasDescription&&(hasType||hasAccount)?"transactions":"balances";
+  return hasAmount&&(hasType||(hasDescription&&hasAccount))?"transactions":"balances";
 };
 
 export const getMissingTransactionMappings = mapping =>
