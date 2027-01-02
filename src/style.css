@@ -1857,12 +1857,13 @@ button[type="button"] > span {
 .shell .stat-card strong{font-variant-numeric:tabular-nums;color:#263b2d}
 .shell .history-panel,.shell .monthly-panel,.shell .transactions-section,.shell .settings-card{border:1px solid #e5ebe4;border-radius:17px;background:#fff;box-shadow:0 4px 16px rgba(33,54,38,.035)}
 .shell .section-head h2{color:#2c4031;letter-spacing:-.2px}
-.shell .section-head p{color:#758278;line-height:1.5}
+.shell .section-head p{color:#59685d;line-height:1.5}
 .shell .transaction{transition:background .14s ease;border-radius:9px}
 .shell .transaction:hover{background:#f8faf7}
 .shell .transaction-info strong{color:#304236}
-.shell .transaction-info span{color:#718075}
+.shell .transaction-info span{color:#59685d}
 .shell .transaction-amount{font-variant-numeric:tabular-nums}
+.shell .month-end-forecast-grid span{color:#59685d}
 .shell .searchbox,.shell .toolbar select,.shell .settings-card select{border-radius:10px;border-color:#dfe7df;background:#fbfcfa}
 .shell input:not([type=checkbox]):not([type=radio]),.shell select,.shell textarea{border-radius:10px;border-color:#dce5dc;background:#fff;color:#29392e}
 .shell input:focus,.shell select:focus,.shell textarea:focus{border-color:#71977a;box-shadow:0 0 0 3px rgba(75,125,86,.12);outline:none}
@@ -1889,8 +1890,9 @@ button[type="button"] > span {
 .shell.theme-dark .subhead{color:#aab9ad}
 .shell.theme-dark .stat-card,.shell.theme-dark .history-panel,.shell.theme-dark .monthly-panel,.shell.theme-dark .transactions-section,.shell.theme-dark .settings-card{background:linear-gradient(145deg,#202c24,#1a251e);border-color:#35453a;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .shell.theme-dark .stat-card strong,.shell.theme-dark .section-head h2,.shell.theme-dark .transaction-info strong{color:#e6efe7}
-.shell.theme-dark .stat-head,.shell.theme-dark .stat-card small,.shell.theme-dark .section-head p,.shell.theme-dark .transaction-info span{color:#a9b8ac}
+.shell.theme-dark .stat-head,.shell.theme-dark .stat-card small,.shell.theme-dark .section-head p,.shell.theme-dark .transaction-info span{color:#c0cbc2}
 .shell.theme-dark .transaction:hover{background:#26352a}
+.shell.theme-dark .month-end-forecast-grid span{color:#c0cbc2}
 .shell.theme-dark .searchbox,.shell.theme-dark .toolbar select,.shell.theme-dark .settings-card select,.shell.theme-dark input:not([type=checkbox]):not([type=radio]),.shell.theme-dark select,.shell.theme-dark textarea{background:#17221b;border-color:#405344;color:#e5eee6}
 .shell.theme-dark .calendar-day{color:#d8e5da}
 .shell.theme-dark .calendar-day:hover{background:#26372b}
