@@ -439,7 +439,8 @@ test.describe("Ledger feature workflows", () => {
       .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
     await page.getByRole("button",{name:"Close transaction dialog"}).click();
     await goTo(page,"Settings");
-    await page.locator("summary").filter({hasText:"Appearance"}).click();
+    const appearanceSummary=page.locator("summary").filter({hasText:"Appearance"});
+    if(!(await appearanceSummary.evaluate(node=>node.parentElement.open)))await appearanceSummary.click();
     await page.getByRole("button",{name:"Dark",exact:true}).click();
     for(const screen of screens){
       await goTo(page,screen);
