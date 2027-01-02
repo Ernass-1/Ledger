@@ -191,3 +191,22 @@ export const upsertMonthlyBudgetSnapshot = (snapshots, month, budgets, capturedA
   if (index >= 0) rows[index] = snapshot; else rows.push(snapshot);
   return rows.sort((a,b) => String(a.month).localeCompare(String(b.month)));
 };
+
+
+// Merge imported snapshots by their natural period key, not by their full JSON content.
+// The snapshot with the newest timestamp wins; on equal or missing timestamps, the incoming row wins.
+export const mergeSnapshotsByPeriod = (existing, incoming, periodField, timestampField) => {
+  const selected = new Map();
+  const unkeyed = [];
+  const add = (item, incomingRow) => {
+    const period = item?.[periodField];
+    if (typeof period !== "string" || !period) { unkeyed.push(item); return; }
+    const previous = selected.get(period);
+    const parsed = Date.parse(item?.[timestampField] || "");
+    const timestamp = Number.isFinite(parsed) ? parsed : 0;
+    if (!previous || timestamp >= previous.timestamp) selected.set(period, { item, timestamp, incomingRow });
+  };
+  (existing || []).forEach(item => add(item, false));
+  (incoming || []).forEach(item => add(item, true));
+  return [...selected.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([,value]) => value.item).concat(unkeyed);
+};
