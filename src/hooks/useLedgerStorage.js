@@ -71,7 +71,7 @@ export default function useLedgerStorage(read, setSaveState) {
     let active = true;
     getLedgerStorageEstimate().then(value => { if (active) setStorageEstimate(value); });
     return () => { active = false; };
-  }, [autoBackups.length, data]);
+  }, [autoBackups.length]);
 
   return {
     data, setData, committedDataRef, storageMode, setStorageMode, storageWriteVersion,
