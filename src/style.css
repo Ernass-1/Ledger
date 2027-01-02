@@ -1783,3 +1783,10 @@ button[type="button"] > span {
 .import-preview-counts strong{width:100%;font-size:13px}
 .import-preview-counts span{font-variant-numeric:tabular-nums}
 .theme-dark .import-preview-counts{background:#202923;border-color:#3a4a3e;color:#edf3ee}
+
+
+/* High-contrast supporting text in import and destructive-action dialogs. */
+.modal .import-help,.modal .delete-confirm-copy,.budget-hint{color:#536057!important}
+.modal .delete-confirm-copy strong{color:#202a23!important}
+.theme-dark .modal .import-help,.theme-dark .modal .delete-confirm-copy,.theme-dark .budget-hint{color:#bdc9bf!important}
+.theme-dark .modal .delete-confirm-copy strong{color:#edf4ee!important}
