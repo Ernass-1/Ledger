@@ -703,3 +703,9 @@ button[type="button"] > span {
 .reconciliation-form{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
 .reconciliation-form p,.reconciliation-form button{grid-column:1/-1}
 @media(max-width:600px){.net-worth-snapshot-tools,.reconciliation-form{grid-template-columns:1fr}.net-worth-snapshot-tools button{width:100%}}
+
+.transaction-origin{display:block;color:var(--ui-muted,#748078);font-size:10px;margin-top:3px}
+.people-repayment-history{margin-top:8px;padding:8px 10px;background:var(--ui-surface-soft,#f7f9f6);border-radius:8px}
+.people-repayment-history summary{font-size:11px;font-weight:650;cursor:pointer}
+.people-repayment-history>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:11px;border-bottom:1px solid var(--ui-border,#e7ebe6)}
+.people-repayment-history>div:last-child{border-bottom:0}
