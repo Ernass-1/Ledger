@@ -338,7 +338,7 @@ export default function App() {
   const totalBudgetSpent = budgetedCategorySpent;
   const remainingBudget = totalBudget-totalBudgetSpent;
   const balanceHistory = useMemo(() => {
-    const ordered = [...data.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+    const ordered = data.entries.filter(entry=>isActualRecordedEntry(entry,today())).slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
     let total=0, card=0, cash=0;
     const byDate = new Map();
     ordered.forEach(e => {
