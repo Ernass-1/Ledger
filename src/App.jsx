@@ -102,7 +102,7 @@ export default function App() {
   const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth, setBudgetOverrideForm, setBudgetTemplateName, setBudgetTemplateSelected, setBudgetCopyTargetMonth } = useBudgetState(today);
   const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft, setShowArchivedSavings, setGoalHistoryTooltip, setGoalForm, setPotForm, setPotAmounts, setContribution, setGoalPlanDraft, setGoalScenarioDraft } = useSavingsState(today);
   const { subscriptionForm, recurringForm, subscriptionMonthly, subscriptionMonthlyTotal, setSubscriptionForm, setRecurringForm } = useSubscriptionState(today,data);
-  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode, setReportMonth, setReportFrom, setReportTo, setReportType, setReportCategory, setRecapYear, setCategoryCompareMode } = useReportingState(today,data);
+  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode, categoryComparison, yearlyRecap, setReportMonth, setReportFrom, setReportTo, setReportType, setReportCategory, setRecapYear, setCategoryCompareMode } = useReportingState(today,data);
   const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm, setReminderForm, setPlanForm, setScenarioName, setScenarioNote, setScenarioSelected, setScenarioHorizon, setScenarioItemForm } = useForecastingState(today);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
