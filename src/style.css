@@ -1833,7 +1833,7 @@ button[type="button"] > span {
 
 
 /* Ledger visual refresh: calmer surfaces, clearer hierarchy and stronger interaction states. */
-.shell{min-height:100vh;background:#f3f5f1;color:#26332b}
+.shell{background:#f3f5f1;color:#26332b}
 .shell .main{background:transparent}
 .shell .content{max-width:980px;padding:26px 28px 112px}
 .shell .topbar{height:64px;padding:0 max(24px,calc((100vw - 980px)/2));background:rgba(248,250,247,.88);border-bottom:1px solid #e3e9e2;backdrop-filter:blur(18px)}
