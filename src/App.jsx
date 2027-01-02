@@ -193,7 +193,7 @@ export default function App() {
       lastSavePromise.current=persistLedgerStorage(complete,updatedAt,expectedRevision).then(async written=>{
         if(!written){
           const latest=await loadLedgerStorage(complete);
-          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);storageNextRevision.current=storageRevision.current;setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
+          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);storageNextRevision.current=storageRevision.current;committedDataRef.current=latest.data;setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
         } else { storageRevision.current=updatedAt;storageNextRevision.current=updatedAt;committedDataRef.current=complete; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
         pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
