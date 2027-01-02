@@ -211,3 +211,10 @@ test("scenario assumptions are summarized separately from the shared baseline",(
  const result=summarizeScenarioAssumptions([{date:"2027-02-01",type:"income",amount:500,title:"Extra work"},{date:"2027-03-01",type:"expense",amount:120,title:"Trip"},{date:"2028-02-01",type:"income",amount:900,title:"Outside horizon"}],"2027-01-02","2027-12-31");
  assert.equal(result.income,500);assert.equal(result.expenses,120);assert.equal(result.net,380);assert.equal(result.items.length,2);
 });
+
+test("spreadsheet import detection requires transaction-specific columns", () => {
+  assert.equal(detectSpreadsheetImportKind({ date: 0, amount: 1, description: -1, type: -1, account: -1, card: 2, cash: 3 }), "balances");
+  assert.equal(detectSpreadsheetImportKind({ date: 0, amount: 1, description: 2, type: 3, account: -1 }), "transactions");
+  assert.equal(detectSpreadsheetImportKind({ date: 0, amount: 1, description: 2, type: -1, account: 3 }), "transactions");
+});
+
