@@ -203,6 +203,60 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
   });
 
+  test("IndexedDB saves succeed when the localStorage compatibility copy is unavailable", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === "ledger.data.v1" || key === "ledger.autobackups.v1") {
+          throw new DOMException("Quota exceeded", "QuotaExceededError");
+        }
+        return originalSetItem.call(this, key, value);
+      };
+    });
+    await addTransaction(page, "E2E IndexedDB-only save", 27.5);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("ledger-storage", 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const result = await new Promise((resolve, reject) => {
+        const request = db.transaction("records", "readonly").objectStore("records").get("primary");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return result?.data?.entries?.some(item => item.title === "E2E IndexedDB-only save") === true;
+    })).toBe(true);
+    await page.reload();
+    await expect(page.getByText("E2E IndexedDB-only save", { exact: true })).toBeVisible();
+  });
+
+  test("on-device restore points are stored in IndexedDB, not localStorage", async ({ page }) => {
+    await boot(page);
+    await goTo(page, "Settings");
+    await page.locator("summary").filter({ hasText: "Data management centre" }).click();
+    await page.getByRole("button", { name: "Create backup now" }).click();
+    await expect(page.getByText("On-device restore points", { exact: true })).toBeVisible();
+    const result = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("ledger-storage", 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const backups = await new Promise((resolve, reject) => {
+        const request = db.transaction("backups", "readonly").objectStore("backups").getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return { count: backups.length, legacy: localStorage.getItem("ledger.autobackups.v1") };
+    });
+    expect(result.count).toBeGreaterThan(0);
+    expect(result.legacy).toBeNull();
+  });
+
   test("renders a large transaction dataset in the actual interface", async ({ page }) => {
     const entries = Array.from({ length: 2500 }, (_, index) => ({
       id: "bulk-" + index, date: today(), type: "expense", amount: (index % 80) + 1,
