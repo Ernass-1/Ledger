@@ -14,7 +14,7 @@ import GoalsScreen from "./components/GoalsScreen.jsx";
 import SettingsScreen from "./components/SettingsScreen.jsx";
 import TransactionsScreen from "./components/TransactionsScreen.jsx";
 import InsightsScreen from "./components/InsightsScreen.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions, isActualRecordedEntry, isFutureDatedEntry, escapeSpreadsheetFormula } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions, isActualRecordedEntry, isFutureDatedEntry, escapeSpreadsheetFormula, isForecastOccurrenceRecorded, upsertNetWorthSnapshot } from "./ledgerCore.js";
 import { persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import useLedgerStorage from "./hooks/useLedgerStorage.js";
 import useTransactionState from "./hooks/useTransactionState.js";
@@ -174,7 +174,7 @@ export default function App() {
       const existingSnapshot=netWorthSnapshots.find(item=>item.date===snapshot.date);if(existingSnapshot){snapshot.manual=existingSnapshot.manual===true;snapshot.note=existingSnapshot.note||"";}
       const snapshotIndex=netWorthSnapshots.findIndex(item=>item.date===snapshot.date);
       if(snapshotIndex>=0)netWorthSnapshots[snapshotIndex]=snapshot;else netWorthSnapshots.push(snapshot);
-      const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:netWorthSnapshots.slice(-730)};
+      const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:preservedSnapshots.slice(-730)};
       const changed=next!==data;
       if(changed && data?.entries) {
         const day=today();
@@ -662,7 +662,7 @@ export default function App() {
   const patternIncomeRemaining = averageDailyIncome*daysRemainingInMonth;
   const patternExpensesRemaining = averageDailyExpenses*daysRemainingInMonth;
   const futureMonthEntries=data.entries.filter(entry=>isFutureDatedEntry(entry,today())&&entry.date<=monthEndDate);
-  const monthEndScheduledOccurrences=upcomingSchedules.flatMap(item=>dueDatesThrough(item.nextDate||today(),item.frequency||"monthly",item.billingDay||Number((item.nextDate||today()).slice(8,10)),monthEndDate,5000).dates.filter(date=>date>today()&&!futureMonthEntries.some(entry=>matchesFutureOccurrence(entry,item,date))).map(date=>({...item,forecastDate:date,forecastKey:item.source+":"+item.id+":"+date})));
+  const monthEndScheduledOccurrences=upcomingSchedules.flatMap(item=>dueDatesThrough(item.nextDate||today(),item.frequency||"monthly",item.billingDay||Number((item.nextDate||today()).slice(8,10)),monthEndDate,5000).dates.filter(date=>date>today()&&!isForecastOccurrenceRecorded(futureMonthEntries,item.source,item.id,date)).map(date=>({...item,forecastDate:date,forecastKey:item.source+":"+item.id+":"+date})));
   const monthEndPlannedItems=(data.plannedCashflow||[]).filter(item=>item.date>today()&&item.date<=monthEndDate&&!futureMonthEntries.some(entry=>entry.date===item.date&&entry.type===item.type&&Math.round(Number(entry.amount||0)*100)===Math.round(Number(item.amount||0)*100)&&String(entry.title||"").trim().toLowerCase()===String(item.title||"").trim().toLowerCase())&&!monthEndScheduledOccurrences.some(item2=>item2.forecastDate===item.date&&item2.type===item.type&&Math.round(Number(item2.amount||0)*100)===Math.round(Number(item.amount||0)*100)&&String(item2.title||"").trim().toLowerCase()===String(item.title||"").trim().toLowerCase())).map(item=>({...item,forecastDate:item.date,source:"planned",forecastKey:"planned:"+item.id+":"+item.date}));
   const monthEndScheduled=[...monthEndScheduledOccurrences,...monthEndPlannedItems].filter(item=>!forecastExclusions.has(item.forecastKey));
   const scheduledMonthIncome = monthEndScheduled.filter(item=>item.type==="income").reduce((sum,item)=>sum+Number(item.amount||0),0);
