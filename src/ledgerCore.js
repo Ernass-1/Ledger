@@ -303,4 +303,8 @@ export const summarizeScenarioAssumptions = (items, fromDate, toDate) => {
   const expenses = included.filter(item => item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   return { items: included, income, expenses, net: income - expenses };
 };
-\nexport const escapeSpreadsheetFormula = value => {\n  const text = String(value ?? "");\n  return /^[\\s\\u0000-\\u001f]*[=+@-]/.test(text) ? "\\'" + text : text;\n};\n
+
+export const escapeSpreadsheetFormula = value => {
+  const text = String(value ?? "");
+  return /^[\s\u0000-\u001f]*[=+@-]/.test(text) ? "'" + text : text;
+};
