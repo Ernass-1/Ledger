@@ -129,6 +129,8 @@ test("desktop navigation exposes the current page consistently", async ({ page }
   for (let index = 0; index < 5; index += 1) {
     const button = buttons.nth(index);
     await button.click();
+    const boundary = page.locator(".app-error-boundary");
+    if (await boundary.count()) throw new Error("Navigation render failed for " + (await button.innerText()) + ": " + (await boundary.locator("pre").textContent()));
     await expect(button).toHaveAttribute("aria-current", "page");
   }
 });
