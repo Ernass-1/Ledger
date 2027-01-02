@@ -1,3 +1,5 @@
+export const isActualRecordedEntry = (entry, asOfDate) => validISODate(entry?.date) && validISODate(asOfDate) && entry.date <= asOfDate;
+export const isFutureDatedEntry = (entry, asOfDate) => validISODate(entry?.date) && validISODate(asOfDate) && entry.date > asOfDate;
 export const validISODate = value => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
