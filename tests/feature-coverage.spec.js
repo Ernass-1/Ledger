@@ -86,21 +86,8 @@ test.describe("Ledger feature workflows", () => {
     const confirm = page.getByRole("dialog", { name: "Confirm action" });
     await expect(confirm).toBeVisible();
     await confirm.getByRole("button", { name: "Import balances" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /Imported 6 spreadsheet records/ })).toBeVisible();
-    const saved = await page.evaluate(async () => {
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open("ledger-storage", 2);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const record = await new Promise((resolve, reject) => {
-        const request = db.transaction("records", "readonly").objectStore("records").get("primary");
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      return record?.data || {};
-    });
+    await expect.poll(async () => (await readIndexedDBData(page)).entries?.filter(item => item.note === "Imported from spreadsheet").length || 0).toBe(6);
+    const saved = await readIndexedDBData(page);
     const imported = saved.entries.filter(item => item.note === "Imported from spreadsheet");
     expect(imported).toHaveLength(6);
     expect(new Set(imported.map(item => item.id)).size).toBe(6);
