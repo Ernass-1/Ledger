@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions, isActualRecordedEntry, isFutureDatedEntry } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -218,3 +218,12 @@ test("spreadsheet import detection requires transaction-specific columns", () =>
   assert.equal(detectSpreadsheetImportKind({ date: 0, amount: 1, description: 2, type: -1, account: 3 }), "transactions");
 });
 
+
+test("shared date semantics separate actual and future-dated transactions", () => {
+  const today = "2027-01-02";
+  assert.equal(isActualRecordedEntry({ date: "2027-01-02" }, today), true);
+  assert.equal(isActualRecordedEntry({ date: "2027-01-03" }, today), false);
+  assert.equal(isActualRecordedEntry({ date: "2026-12-31" }, today), true);
+  assert.equal(isFutureDatedEntry({ date: "2027-01-03" }, today), true);
+  assert.equal(isFutureDatedEntry({ date: "2027-01-02" }, today), false);
+});
