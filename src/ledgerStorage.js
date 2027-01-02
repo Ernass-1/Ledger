@@ -1,8 +1,11 @@
 const DB_NAME = "ledger-storage";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = "records";
+const BACKUP_STORE = "backups";
 const PRIMARY_KEY = "primary";
 const META_KEY = "ledger.storage.updatedAt.v1";
+const LEGACY_DATA_KEY = "ledger.data.v1";
+const LEGACY_BACKUP_KEY = "ledger.autobackups.v1";
 
 let databasePromise;
 let writeQueue = Promise.resolve();
@@ -15,8 +18,13 @@ const openDatabase = () => {
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(BACKUP_STORE)) db.createObjectStore(BACKUP_STORE, { keyPath: "id" });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => { db.close(); databasePromise = null; };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error || new Error("Could not open IndexedDB"));
     request.onblocked = () => reject(new Error("IndexedDB upgrade is blocked by another open tab"));
   }).catch(error => { databasePromise = null; throw error; });
@@ -29,6 +37,13 @@ const readPrimary = async db => new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error || new Error("Could not read IndexedDB"));
 });
 
+const readLegacy = key => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+};
+
 const writePrimary = async (data, updatedAt) => {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -38,8 +53,6 @@ const writePrimary = async (data, updatedAt) => {
     const currentRequest = store.get(PRIMARY_KEY);
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
-      // IndexedDB serializes readwrite transactions across tabs. Reject a late
-      // write from an older tab instead of replacing a newer committed snapshot.
       if (current && Number(current.updatedAt) > Number(updatedAt)) return;
       store.put({ id: PRIMARY_KEY, data, updatedAt });
       written = true;
@@ -50,26 +63,72 @@ const writePrimary = async (data, updatedAt) => {
   });
 };
 
+export const listLedgerBackups = async () => {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(BACKUP_STORE, "readonly").objectStore(BACKUP_STORE).getAll();
+    request.onsuccess = () => resolve((request.result || []).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 5));
+    request.onerror = () => reject(request.error || new Error("Could not read restore points"));
+  });
+};
+
+export const createLedgerBackup = async snapshot => {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(BACKUP_STORE, "readwrite");
+    const store = transaction.objectStore(BACKUP_STORE);
+    store.put(snapshot);
+    const allRequest = store.getAll();
+    allRequest.onsuccess = () => {
+      const ordered = (allRequest.result || []).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      ordered.slice(5).forEach(item => store.delete(item.id));
+    };
+    transaction.oncomplete = async () => resolve(await listLedgerBackups());
+    transaction.onerror = () => reject(transaction.error || new Error("Could not create restore point"));
+    transaction.onabort = () => reject(transaction.error || new Error("Restore point write was aborted"));
+  });
+};
+
+const migrateLegacyBackups = async db => {
+  const legacy = readLegacy(LEGACY_BACKUP_KEY);
+  if (!Array.isArray(legacy) || !legacy.length) return;
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction(BACKUP_STORE, "readwrite");
+    const store = transaction.objectStore(BACKUP_STORE);
+    legacy.forEach(item => { if (item?.id && item?.data) store.put(item); });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("Could not migrate restore points"));
+    transaction.onabort = () => reject(transaction.error || new Error("Restore-point migration was aborted"));
+  });
+  try { localStorage.removeItem(LEGACY_BACKUP_KEY); } catch {}
+};
+
 export const loadLedgerStorage = async fallbackData => {
   const db = await openDatabase();
+  await migrateLegacyBackups(db);
   const stored = await readPrimary(db);
-  let localUpdatedAt = 0;
-  try { localUpdatedAt = Number(localStorage.getItem(META_KEY)) || 0; } catch {}
-  if (stored?.data && (localUpdatedAt === 0 || stored.updatedAt >= localUpdatedAt)) {
+  const localUpdatedAt = (() => { try { return Number(localStorage.getItem(META_KEY)) || 0; } catch { return 0; } })();
+  if (stored?.data) {
+    // IndexedDB is authoritative. The localStorage timestamp is metadata only.
     try {
-      localStorage.setItem("ledger.data.v1", JSON.stringify(stored.data));
+      localStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(stored.data));
       localStorage.setItem(META_KEY, String(stored.updatedAt));
     } catch {}
-    return { data: stored.data, backend: "indexeddb", migrated: false };
+    return { data: stored.data, backend: "indexeddb", migrated: false, backups: await listLedgerBackups() };
   }
-  return { data: fallbackData, backend: "indexeddb", migrated: !stored, needsWrite: true };
+  const legacyData = readLegacy(LEGACY_DATA_KEY) || fallbackData;
+  return { data: legacyData, backend: "indexeddb", migrated: true, needsWrite: true, backups: await listLedgerBackups() };
 };
 
 export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
   const task = writeQueue.then(async () => {
     const written = await writePrimary(data, updatedAt);
     if (written) {
-      try { localStorage.setItem(META_KEY, String(updatedAt)); } catch {}
+      // Compatibility copy only: quota/security failures must never fail a save.
+      try {
+        localStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(data));
+        localStorage.setItem(META_KEY, String(updatedAt));
+      } catch {}
     }
     return written;
   });
@@ -77,4 +136,4 @@ export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
   return task;
 };
 
-export const ledgerStorageInfo = () => ({ database: DB_NAME, store: STORE_NAME, mode: typeof indexedDB === "undefined" ? "unavailable" : "indexeddb" });
+export const ledgerStorageInfo = () => ({ database: DB_NAME, store: STORE_NAME, backupStore: BACKUP_STORE, mode: typeof indexedDB === "undefined" ? "unavailable" : "indexeddb" });
