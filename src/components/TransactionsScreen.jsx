@@ -11,7 +11,7 @@ export default function TransactionsScreen({
   tagsInData, savedFilterName, setSavedFilterName, saveCurrentFilter,
   applySavedFilter, data, exportFilteredCSV, visibleEntries, selectedEntryIds,
   setSelectedEntryIds, selectionSummary, bulkSetCategory, bulkDeleteSelected,
-  toggleEntrySelection, money, edit, remove, transactionPageCount,
+  toggleEntrySelection, money, edit, remove, transactionPageCount, transactionPageSize,
   transactionPage, setTransactionPage, setTab, setShowForm
 }) {
   return <>
