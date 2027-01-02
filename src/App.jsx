@@ -10,7 +10,7 @@ import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
 import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions, isActualRecordedEntry, isFutureDatedEntry } from "./ledgerCore.js";
-import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
+import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup, subscribeLedgerStorage, getLedgerStorageEstimate } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -30,33 +30,36 @@ export default function App() {
   const [data,setData] = useState(read);
   const [storageMode,setStorageMode] = useState("checking");
   const storageWriteVersion = useRef(0);
+  const storageRevision = useRef(0);
   useEffect(() => {
     let active = true;
     const startingVersion = storageWriteVersion.current;
     loadLedgerStorage(read()).then(result => {
       if (!active || storageWriteVersion.current !== startingVersion) return;
       setData(result.data);
+      storageRevision.current=Number(result.revision||0);
       setStorageMode(result.backend);
       setAutoBackups(result.backups || []);
       if (result.needsWrite) {
         const updatedAt=Date.now()+storageWriteVersion.current;
-        persistLedgerStorage(result.data,updatedAt).catch(()=>setStorageMode("local"));
+        persistLedgerStorage(result.data,updatedAt,storageRevision.current).then(written=>{if(written)storageRevision.current=updatedAt;}).catch(()=>setStorageMode("local"));
       }
     }).catch(() => { if (active) setStorageMode("local"); });
     return () => { active = false; };
   }, []);
-  // Keep other open Ledger tabs in sync after a successful local save.
-  useEffect(() => {
-    const syncFromOtherTab = event => {
-      if (event.key !== KEY || !event.newValue) return;
-      try {
-        const incoming = JSON.parse(event.newValue);
-        if (incoming && Array.isArray(incoming.entries)) setData(incoming);
-      } catch { /* Ignore incomplete or malformed cross-tab writes. */ }
-    };
-    window.addEventListener("storage", syncFromOtherTab);
-    return () => window.removeEventListener("storage", syncFromOtherTab);
-  }, []);
+  // IndexedDB revisions and BroadcastChannel keep open tabs in sync even
+  // when localStorage is blocked or full.
+  useEffect(() => subscribeLedgerStorage(message => {
+    if(message?.type!=="ledger-updated" || Number(message.updatedAt)<=storageRevision.current) return;
+    const localVersion=storageWriteVersion.current;
+    loadLedgerStorage(read()).then(result => {
+      if(storageWriteVersion.current!==localVersion || Number(result.revision||0)<Number(message.updatedAt)) return;
+      storageRevision.current=Number(result.revision||0);
+      setData(result.data);
+      setAutoBackups(result.backups||[]);
+      setSaveState("saved");
+    }).catch(()=>setNotice("Another Ledger tab saved changes, but this tab could not refresh. Reload to avoid editing stale data."));
+  }), []);
   const [autoBackups,setAutoBackups] = useState([]);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
@@ -157,11 +160,11 @@ export default function App() {
       setData(complete);setSaveState("saving");storageWriteVersion.current+=1;
       const writeVersion=storageWriteVersion.current;
       const updatedAt=Date.now()+writeVersion;
-      persistLedgerStorage(complete,updatedAt).then(async written=>{
+      persistLedgerStorage(complete,updatedAt,storageRevision.current).then(async written=>{
         if(!written){
           const latest=await loadLedgerStorage(complete);
-          if(storageWriteVersion.current===writeVersion){setData(latest.data);setAutoBackups(latest.backups||[]);}
-        }
+          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);setData(latest.data);setAutoBackups(latest.backups||[]);setNotice("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
+        } else { storageRevision.current=updatedAt; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
       }).catch(()=>{
         if(storageWriteVersion.current===writeVersion){
