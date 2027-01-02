@@ -21,12 +21,16 @@ async function boot(page, data = seedData()) {
 }
 
 async function goTo(page, tab) {
-  const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
-  if (primary.includes(tab)) {
-    await page.getByRole("button", { name: tab, exact: true }).click();
+  if (await page.locator(".mobile-nav").isVisible()) {
+    const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
+    if (primary.includes(tab)) {
+      await page.locator(".mobile-nav").getByRole("button", { name: tab, exact: true }).click();
+    } else {
+      await page.locator(".mobile-nav").getByRole("button", { name: "More" }).click();
+      await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name: tab, exact: true }).click();
+    }
   } else {
-    await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name: tab, exact: true }).click();
+    await page.locator(".sidebar-nav").getByRole("button", { name: tab, exact: true }).click();
   }
 }
 
