@@ -210,3 +210,21 @@ export const mergeSnapshotsByPeriod = (existing, incoming, periodField, timestam
   (incoming || []).forEach(item => add(item, true));
   return [...selected.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([,value]) => value.item).concat(unkeyed);
 };
+
+
+// Conservative legacy subscription-payment matching: require the exact occurrence date and all identifying fields.
+export const isSubscriptionOccurrenceRecorded = (entries, subscription, date, subscriptionId) => {
+  const amount = Math.round(Number(subscription?.amount) * 100);
+  const title = String(subscription?.name || "").trim().toLowerCase();
+  const category = String(subscription?.category || "Subscriptions").trim().toLowerCase();
+  const account = subscription?.account || "card";
+  return (entries || []).some(entry => {
+    if (entry?.date !== date || entry?.type !== "expense" || Math.round(Number(entry?.amount) * 100) !== amount) return false;
+    if (entry.subscriptionId === subscriptionId && entry.scheduledDate === date) return true;
+    if (entry.subscriptionId || entry.recurringId) return false;
+    return String(entry.title || "").trim().toLowerCase() === title &&
+      String(entry.category || "Subscriptions").trim().toLowerCase() === category &&
+      (entry.account || "card") === account &&
+      String(entry.note || "").trim().toLowerCase() === "subscription payment";
+  });
+};
