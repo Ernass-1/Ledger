@@ -31,6 +31,8 @@ export default function App() {
   const [storageMode,setStorageMode] = useState("checking");
   const storageWriteVersion = useRef(0);
   const storageRevision = useRef(0);
+  const pendingSaveRef = useRef(false);
+  const lastSavePromise = useRef(Promise.resolve(true));
   useEffect(() => {
     let active = true;
     const startingVersion = storageWriteVersion.current;
@@ -63,7 +65,6 @@ export default function App() {
   const [autoBackups,setAutoBackups] = useState([]);
   const [backupPreview,setBackupPreview] = useState(null);
   const [storageEstimate,setStorageEstimate] = useState(null);
-  const lastSavePromise = useRef(Promise.resolve(true));
   useEffect(()=>{let active=true;getLedgerStorageEstimate().then(value=>{if(active)setStorageEstimate(value);});return()=>{active=false;};},[autoBackups.length]);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
@@ -126,7 +127,8 @@ export default function App() {
   const [calendarDate,setCalendarDate] = useState(today());
   const [deletedEntry,setDeletedEntry] = useState(null);
   const [form,setForm] = useState({title:"",amount:"",type:"expense",category:"Everyday",account:"card",fromAccount:"card",toAccount:"cash",date:today(),note:"",tags:""});
-  const [notice,setNotice] = useState("");
+  const [notice,setNoticeState] = useState("");
+  const setNotice = value => {if(pendingSaveRef.current&&typeof value==="string"&&value&&!/failed|error|could not|invalid|unavailable/i.test(value)){const version=storageWriteVersion.current;lastSavePromise.current.then(result=>{if(result===true&&storageWriteVersion.current===version)setNoticeState(value);});}else setNoticeState(value);};
   const [goalForm,setGoalForm] = useState({name:"",target:"",deadline:""});
   const [potForm,setPotForm] = useState({name:"",target:""});
   const [potAmounts,setPotAmounts] = useState({});
@@ -174,18 +176,23 @@ export default function App() {
       setData(complete);setSaveState("saving");storageWriteVersion.current+=1;
       const writeVersion=storageWriteVersion.current;
       const updatedAt=Date.now()+writeVersion;
+      pendingSaveRef.current=true;
       lastSavePromise.current=persistLedgerStorage(complete,updatedAt,storageRevision.current).then(async written=>{
         if(!written){
           const latest=await loadLedgerStorage(complete);
-          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);setData(latest.data);setAutoBackups(latest.backups||[]);setNotice("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
+          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
         } else { storageRevision.current=updatedAt; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
+        pendingSaveRef.current=false;
+        return Boolean(written);
       }).catch(()=>{
         if(storageWriteVersion.current===writeVersion){
           setSaveState("error");
           setStorageMode("unavailable");
-          setNotice("Could not save to IndexedDB. Your changes are still visible but may not survive a reload. Export a backup before leaving.");
+          setNoticeState("Could not save to IndexedDB. Your changes are still visible but may not survive a reload. Export a backup before leaving.");
         }
+        pendingSaveRef.current=false;
+        return false;
       });
       return true;
     } catch {
