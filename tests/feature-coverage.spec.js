@@ -527,7 +527,7 @@ test.describe("Ledger feature workflows", () => {
     await page.locator("summary").filter({hasText:"Financial timeline"}).click();
     await expect(page.getByText("E2E timeline purchase 0",{exact:true})).toBeVisible();
     await expect(page.getByText("E2E travel goal",{exact:true})).toBeVisible();
-    await expect(page.getByText("E2E Sam",{exact:true})).toBeVisible();
+    await expect(page.getByText("E2E Sam",{exact:true}).first()).toBeVisible();
     await page.locator("summary").filter({hasText:"Budget recommendations"}).click();
     const recommendation=page.locator(".recommendation-row").filter({hasText:"Food & drink"});
     await expect(recommendation).toBeVisible();
