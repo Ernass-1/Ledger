@@ -401,6 +401,17 @@ test.describe("Ledger feature workflows", () => {
     });
   }
 
+
+  test("BroadcastChannel synchronizes saved changes between open tabs", async ({ page }) => {
+    await boot(page, seedData());
+    const second=await page.context().newPage();
+    await second.goto("/");
+    await expect(second.getByText("Feature seed transaction",{exact:true})).toBeVisible();
+    await addTransaction(page,"Cross-tab saved transaction",31.5);
+    await expect(second.getByText("Cross-tab saved transaction",{exact:true})).toBeVisible({timeout:10000});
+    await second.close();
+  });
+
   test("runs accessibility checks across every major screen and an important dialog", async ({ page }) => {
     await boot(page);
     const screens = ["Overview", "Transactions", "Calendar", "Insights", "Goals", "Upcoming", "Recurring", "Subscriptions", "Reminders", "Planning", "Settings"];
