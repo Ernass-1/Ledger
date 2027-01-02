@@ -1935,3 +1935,28 @@ button[type="button"] > span {
 /* Keep the month-end forecast explanation readable on refreshed surfaces. */
 .shell .month-end-forecast .forecast-note{color:#59685d}
 .shell.theme-dark .month-end-forecast .forecast-note{color:#c0cbc2}
+
+
+/* Goals page hierarchy: active goals, pots, then secondary management. */
+.goals-creation-disclosure,.goals-archive-disclosure{margin-top:10px;border:1px solid var(--ui-border,#e1e8e1);border-radius:14px;background:var(--ui-surface,#fff);overflow:clip}
+.goals-creation-disclosure>summary,.goals-archive-disclosure>summary{display:flex;align-items:center;gap:8px;min-height:54px;padding:13px 16px;font-weight:700;color:var(--ui-text,#26332b);cursor:pointer;list-style:none}
+.goals-creation-disclosure>summary::-webkit-details-marker,.goals-archive-disclosure>summary::-webkit-details-marker{display:none}
+.goals-creation-disclosure>summary::after,.goals-archive-disclosure>summary::after{content:"+";margin-left:auto;display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--ui-surface-soft,#f1f5f0);color:var(--ui-muted,#526b58);font-size:18px}
+.goals-creation-disclosure[open]>summary::after,.goals-archive-disclosure[open]>summary::after{content:"−"}
+.goals-creation-disclosure>summary small{display:block;margin-left:auto;margin-right:8px;color:var(--ui-muted,#59685d);font-size:11px;font-weight:500}
+.goals-creation-disclosure[open]>form,.goals-archive-disclosure[open]>.history-snapshot-row{border-top:1px solid var(--ui-border,#e1e8e1)}
+.goals-creation-disclosure .goal-create{margin:0;border:0;border-radius:0;box-shadow:none;padding:16px}
+.goals-archive-disclosure[open]>.history-snapshot-row{padding:12px 16px}
+.savings-pots-panel{margin-top:20px}
+.goals-creation-disclosure .submit{width:100%;justify-content:center}
+.theme-dark .goals-creation-disclosure,.theme-dark .goals-archive-disclosure{background:var(--ui-surface,#1b251e);border-color:var(--ui-border)}
+.theme-dark .goals-creation-disclosure>summary,.theme-dark .goals-archive-disclosure>summary{color:var(--ui-text)}
+.theme-dark .goals-creation-disclosure>summary small{color:#c0cbc2}
+.theme-dark .goals-creation-disclosure>summary::after,.theme-dark .goals-archive-disclosure>summary::after{background:#2b3b30;color:#b9d0bd}
+.theme-dark .goals-creation-disclosure[open]>form,.theme-dark .goals-archive-disclosure[open]>.history-snapshot-row{border-color:var(--ui-border)}
+@media(max-width:600px){.goals-creation-disclosure>summary,.goals-archive-disclosure>summary{min-height:50px;padding:12px}.goals-creation-disclosure>summary small{display:none}.goals-creation-disclosure .goal-create{padding:13px}}
+/* Keep expanded Insights reports contained and independently scrollable. */
+.insights-group>.insights-disclosure[open] > :not(summary){max-height:min(66vh,680px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.insights-group>.insights-disclosure[open] > .monthly-panel{max-height:min(66vh,680px)}
+.insights-group>.insights-disclosure[open] > :not(summary) :where(table,.category-comparison-list,.yearly-recap-chart){max-width:100%}
+@media(max-width:600px){.insights-group>.insights-disclosure[open] > :not(summary){max-height:62vh}}
