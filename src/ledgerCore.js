@@ -39,9 +39,10 @@ export const classifyTransactionAccount = entry => {
   return null;
 };
 
-export const calculateFinancialSummary = entries => {
+export const calculateFinancialSummary = (entries, asOfDate = null) => {
+  const includedEntries = asOfDate && validISODate(asOfDate) ? (entries || []).filter(entry => validISODate(entry.date) && entry.date <= asOfDate) : (entries || []);
   const summary = { income: 0, expenses: 0, total: 0, cardBalance: 0, cashBalance: 0, transfers: 0 };
-  for (const entry of entries || []) {
+  for (const entry of includedEntries) {
     const amount = Number(entry.amount || 0);
     if (!Number.isFinite(amount)) continue;
     if (entry.type === "income") { summary.income += amount; summary.total += amount; }
@@ -60,6 +61,11 @@ export const calculateFinancialSummary = entries => {
     if (account === "cash") summary.cashBalance += sign * amount;
   }
   return summary;
+};
+
+export const calculateBalanceAsOf = (entries, date) => {
+  if (!validISODate(date)) throw new TypeError("A valid YYYY-MM-DD date is required");
+  return calculateFinancialSummary(entries, date).total;
 };
 
 export const isRecurringOccurrenceRecorded = (entries, schedule, date, recurringId) => {
