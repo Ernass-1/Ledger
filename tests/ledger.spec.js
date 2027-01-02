@@ -132,7 +132,8 @@ test("desktop navigation exposes the current page consistently", async ({ page }
     await expect(button).toHaveAttribute("aria-current", "page");
   }
 });
-test("mobile More navigation and dark theme remain usable across every screen", async ({ page }) => {
+test("mobile More navigation and dark theme remain usable across every screen", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile navigation is covered in the mobile project.");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "More" }).click();
