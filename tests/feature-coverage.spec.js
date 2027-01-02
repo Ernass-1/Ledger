@@ -373,10 +373,33 @@ test.describe("Ledger feature workflows", () => {
     }));
     await boot(page, seedData({ entries }));
     await goTo(page, "Transactions");
+    await page.getByRole("button", { name: "Last page" }).click();
     await expect(page.getByText("Bulk interface transaction 2499", { exact: true })).toBeVisible({ timeout: 20000 });
     const count = await page.locator(".transaction").count();
-    expect(count).toBeGreaterThanOrEqual(2500);
+    expect(count).toBeLessThanOrEqual(100);
   });
+
+
+  for (const count of [10000, 25000, 50000]) {
+    test("large-ledger workflow at " + count.toLocaleString() + " transactions", async ({ page }) => {
+      test.setTimeout(90000);
+      const entries=Array.from({length:count},(_,index)=>({id:"scale-"+count+"-"+index,date:today(),type:"expense",amount:(index%99)+1,title:"Scale transaction "+index,category:index%2?"Food & drink":"Transport",account:index%2?"card":"cash"}));
+      await boot(page,seedData({entries}));
+      await goTo(page,"Transactions");
+      await expect(page.getByText("Scale transaction 0",{exact:true})).toBeVisible({timeout:30000});
+      const filterStarted=Date.now();
+      await page.getByPlaceholder("Search transactions...").fill("Scale transaction "+(count-1));
+      await expect(page.getByText("Scale transaction "+(count-1),{exact:true})).toBeVisible({timeout:30000});
+      const filterMs=Date.now()-filterStarted;
+      await page.getByRole("button",{name:"Edit Scale transaction "+(count-1)}).click();
+      const dialog=page.getByRole("dialog",{name:"Edit transaction"});
+      await dialog.getByLabel("Description").fill("Scale edited "+count);
+      await dialog.getByRole("button",{name:"Save changes"}).click();
+      await expect(page.getByText("Scale edited "+count,{exact:true})).toBeVisible();
+      await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries?.some(item=>item.title==="Scale edited "+count)||false;},{timeout:30000}).toBe(true);
+      expect(filterMs).toBeLessThan(30000);
+    });
+  }
 
   test("runs accessibility checks across every major screen and an important dialog", async ({ page }) => {
     await boot(page);
