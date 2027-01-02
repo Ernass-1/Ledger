@@ -1,15 +1,10 @@
 import { useMemo } from "react";
-import { isFutureDatedEntry, dueDatesThrough, summarizeScenarioAssumptions, advanceCalendarMonths, calculateBalanceAsOf } from "../ledgerCore.js";
+import { isFutureDatedEntry, dueDatesThrough, summarizeScenarioAssumptions, advanceCalendarMonths, calculateBalanceAsOf, isForecastOccurrenceRecorded } from "../ledgerCore.js";
 
 export default function useCashflowForecast(data, upcomingSchedules, today, scenarioHorizon) {
 const forecastEnd = (()=>{const d=new Date(today()+"T12:00:00");d.setDate(d.getDate()+30);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
   const futureForecastEntries=data.entries.filter(entry=>isFutureDatedEntry(entry,today())&&entry.date<=forecastEnd);
-  // Only stable occurrence identifiers suppress a scheduled item. Similar title/amount/date
-  // combinations may be legitimate separate transactions and must remain visible.
-  const matchesFutureOccurrence=(entry,item,date)=>entry.date===date&&(
-    (item.source==="recurring"&&entry.recurringId===item.id&&entry.scheduledDate===date)||
-    (item.source==="subscription"&&entry.subscriptionId===item.id&&entry.scheduledDate===date)
-  );
+  const matchesFutureOccurrence=(entry,item,date)=>isForecastOccurrenceRecorded([entry],item.source,item.id,date);
   const scheduledForecastItems=upcomingSchedules.flatMap(item=>dueDatesThrough(item.nextDate||today(),item.frequency||"monthly",item.billingDay||Number((item.nextDate||today()).slice(8,10)),forecastEnd,5000).dates.filter(date=>date>=today()&&!futureForecastEntries.some(entry=>matchesFutureOccurrence(entry,item,date))).map(date=>({...item,forecastDate:date,source:item.source,forecastKey:item.source+":"+item.id+":"+date})));
   const recordedFutureForecastItems=futureForecastEntries.map(entry=>({...entry,forecastDate:entry.date,source:"recorded-future",forecastKey:"recorded:"+entry.id}));
   const plannedForecastItems=(data.plannedCashflow||[]).filter(item=>item.date>=today()&&item.date<=forecastEnd&&!futureForecastEntries.some(entry=>entry.plannedCashflowId===item.id)).map(item=>({...item,forecastDate:item.date,source:"planned",forecastKey:"planned:"+item.id+":"+item.date}));
