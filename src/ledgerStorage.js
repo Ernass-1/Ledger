@@ -85,11 +85,14 @@ export const createLedgerBackup = async snapshot => {
     const store = transaction.objectStore(BACKUP_STORE);
     store.put(snapshot);
     const allRequest = store.getAll();
+    let retained = [];
     allRequest.onsuccess = () => {
       const ordered = (allRequest.result || []).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      retained = ordered.slice(0, 5);
       ordered.slice(5).forEach(item => store.delete(item.id));
     };
-    transaction.oncomplete = async () => resolve(await listLedgerBackups());
+    allRequest.onerror = () => { try { transaction.abort(); } catch {} reject(allRequest.error || new Error("Could not verify restore points")); };
+    transaction.oncomplete = () => resolve(retained);
     transaction.onerror = () => reject(transaction.error || new Error("Could not create restore point"));
     transaction.onabort = () => reject(transaction.error || new Error("Restore point write was aborted"));
   });
