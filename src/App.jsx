@@ -489,8 +489,8 @@ export default function App() {
   const confirmSensitiveAction = () => { if(!confirmDialog)return; let saved=false;if(confirmDialog.type==="goal"){saved=save({...data,goals:(data.goals||[]).filter(g=>g.id!==confirmDialog.id)});if(saved)setNotice("Savings goal deleted");} else if(confirmDialog.type==="pot"){saved=save({...data,pots:(data.pots||[]).filter(p=>p.id!==confirmDialog.id)});if(saved)setNotice("Savings pot deleted");} else if(confirmDialog.type==="clear"&&confirmPhrase==="DELETE"){saved=save({...data,entries:[]});if(saved)setNotice("All transactions cleared");} else return;if(!saved)return; setConfirmDialog(null);setConfirmPhrase("");setTimeout(()=>setNotice(""),2200); };
   const exportData = async () => {
     try {
-      await lastSavePromise.current;
-      if(saveState==="error") throw new Error("Resolve the local save error before exporting.");
+      const committed=await lastSavePromise.current;
+      if(!committed || saveState==="error") throw new Error("Resolve the local save error before exporting.");
       const exportedAt=new Date().toISOString();
       const backup={...data,backupVersion:2,exportedAt,app:"Ledger"};
       const json=JSON.stringify(backup);
