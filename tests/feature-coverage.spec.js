@@ -53,7 +53,12 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText("E2E allowance", { exact: true })).toBeVisible();
     await addTransaction(page, "E2E cash move", 15, "transfer");
     await expect(page.getByText("E2E cash move", { exact: true })).toBeVisible();
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    const saved = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => { const request = indexedDB.open("ledger-storage", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      const record = await new Promise((resolve, reject) => { const request = db.transaction("records", "readonly").objectStore("records").get("primary"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      db.close();
+      return record?.data || {};
+    });
     expect(saved.entries.filter(item => item.title.startsWith("E2E "))).toHaveLength(3);
     expect(saved.entries.find(item => item.title === "E2E cash move")?.type).toBe("transfer");
   });
