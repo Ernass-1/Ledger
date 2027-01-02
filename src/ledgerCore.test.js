@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -169,4 +169,14 @@ test("subscription legacy duplicate matching requires exact identifying fields",
  assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,note:"Unrelated purchase"}],subscription,"2027-01-01","sub-1"),false);
  assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,amount:19.99}],subscription,"2027-01-01","sub-1"),false);
  assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,subscriptionId:"other-sub",scheduledDate:"2027-01-01"}],subscription,"2027-01-01","sub-1"),false);
+});
+
+
+test("bulk selection summary exposes hidden selections and can restrict to visible rows",()=>{
+ const summary=getSelectionSummary(["a","b","c","a"],["a","c"]);
+ assert.equal(summary.totalCount,3);
+ assert.equal(summary.visibleCount,2);
+ assert.equal(summary.hiddenCount,1);
+ assert.deepEqual(summary.hiddenSelectedIds,["b"]);
+ assert.deepEqual(restrictSelectionToVisible(["a","b","c","a"],["a","c"]),["a","c"]);
 });
