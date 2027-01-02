@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const css = await readFile(resolve(process.cwd(), "src/style.css"), "utf8");
 const skipTrivia = (source, index, end) => {
   while (index < end) {
-    if (/\\s/.test(source[index])) { index++; continue; }
+    if (/\s/.test(source[index])) { index++; continue; }
     if (source.slice(index, index + 2) === "/*") {
       const close = source.indexOf("*/", index + 2);
       index = close < 0 ? end : close + 2;
@@ -19,7 +19,7 @@ const findBoundary = (source, start, end) => {
   for (let index = start; index < end; index++) {
     const char = source[index], next = source[index + 1];
     if (comment) { if (char === "*" && next === "/") { comment = false; index++; } continue; }
-    if (quote) { if (char === "\\\\") { index++; continue; } if (char === quote) quote = ""; continue; }
+    if (quote) { if (char === "\\") { index++; continue; } if (char === quote) quote = ""; continue; }
     if (char === "/" && next === "*") { comment = true; index++; continue; }
     if (char === '"' || char === "'") { quote = char; continue; }
     if (char === "(") parens++;
@@ -33,7 +33,7 @@ const findClose = (source, open, end) => {
   for (let index = open + 1; index < end; index++) {
     const char = source[index], next = source[index + 1];
     if (comment) { if (char === "*" && next === "/") { comment = false; index++; } continue; }
-    if (quote) { if (char === "\\\\") { index++; continue; } if (char === quote) quote = ""; continue; }
+    if (quote) { if (char === "\\") { index++; continue; } if (char === quote) quote = ""; continue; }
     if (char === "/" && next === "*") { comment = true; index++; continue; }
     if (char === '"' || char === "'") { quote = char; continue; }
     if (char === "{") depth++;
@@ -47,7 +47,7 @@ const declarationRanges = (source, start, end) => {
   for (let index = start; index < end; index++) {
     const char = source[index], next = source[index + 1];
     if (comment) { if (char === "*" && next === "/") { comment = false; index++; } continue; }
-    if (quote) { if (char === "\\\\") { index++; continue; } if (char === quote) quote = ""; continue; }
+    if (quote) { if (char === "\\") { index++; continue; } if (char === quote) quote = ""; continue; }
     if (char === "/" && next === "*") { comment = true; index++; continue; }
     if (char === '"' || char === "'") { quote = char; continue; }
     if (char === "(") parens++;
@@ -62,7 +62,7 @@ const findColon = (source, start, end) => {
   for (let index = start; index < end; index++) {
     const char = source[index], next = source[index + 1];
     if (comment) { if (char === "*" && next === "/") { comment = false; index++; } continue; }
-    if (quote) { if (char === "\\\\") { index++; continue; } if (char === quote) quote = ""; continue; }
+    if (quote) { if (char === "\\") { index++; continue; } if (char === quote) quote = ""; continue; }
     if (char === "/" && next === "*") { comment = true; index++; continue; }
     if (char === '"' || char === "'") { quote = char; continue; }
     if (char === "(") parens++;
@@ -82,9 +82,9 @@ const walk = (start, end, context = []) => {
     if (boundary < 0) break;
     if (css[boundary] === ";") { index = boundary + 1; continue; }
     const close = findClose(css, boundary, end);
-    const prelude = css.slice(index, boundary).trim().replace(/\\s+/g, " ");
-    if (/^@media\\b/i.test(prelude)) mediaCounts.set(prelude, (mediaCounts.get(prelude) || 0) + 1);
-    if (/^@(media|supports|container|layer|document)\\b/i.test(prelude)) {
+    const prelude = css.slice(index, boundary).trim().replace(/\s+/g, " ");
+    if (/^@media\b/i.test(prelude)) mediaCounts.set(prelude, (mediaCounts.get(prelude) || 0) + 1);
+    if (/^@(media|supports|container|layer|document)\b/i.test(prelude)) {
       walk(boundary + 1, close, [...context, prelude]);
     } else if (!prelude.startsWith("@")) {
       rules++;
@@ -93,8 +93,8 @@ const walk = (start, end, context = []) => {
         if (colon < 0) continue;
         const property = css.slice(from, colon).trim().toLowerCase();
         if (!property) continue;
-        const value = css.slice(colon + 1, to).replace(/\\/\\*[\\s\\S]*?\\*\\//g, "").trim();
-        const important = /!\\s*important\\s*$/i.test(value);
+        const value = css.slice(colon + 1, to).replace(/\/\*[\s\S]*?\*\//g, "").trim();
+        const important = /!\s*important\s*$/i.test(value);
         const key = context.join(" > ") + "::" + prelude + "::" + property;
         const previous = previousDeclarations.get(key) || [];
         for (const item of previous) if (important || !item.important) redundant++;
