@@ -384,7 +384,7 @@ test.describe("Ledger feature workflows", () => {
   for (const count of [10000, 25000, 50000]) {
     test("large-ledger workflow at " + count.toLocaleString() + " transactions", async ({ page }) => {
       test.setTimeout(90000);
-      const entries=Array.from({length:count},(_,index)=>({id:"scale-"+count+"-"+index,date:today(),type:"expense",amount:(index%99)+1,title:"T"+index}));
+      const entries=Array.from({length:count},(_,index)=>({id:"x"+index,date:today(),type:"expense",amount:(index%99)+1,title:"T"+index}));
       await boot(page,seedData({entries}));
       await goTo(page,"Transactions");
       await expect(page.getByText("T0",{exact:true})).toBeVisible({timeout:60000});
