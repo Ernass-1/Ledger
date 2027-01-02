@@ -1769,3 +1769,6 @@ button[type="button"] > span {
 .modal .delete-confirm-copy strong{color:#202a23!important}
 .theme-dark .modal .import-help,.theme-dark .modal .delete-confirm-copy,.theme-dark .budget-hint{color:#bdc9bf!important}
 .theme-dark .modal .delete-confirm-copy strong{color:#edf4ee!important}
+
+/* Storage startup gate and stale valuation disclosure */
+.storage-startup{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f4f0;color:#242b28}.storage-startup.theme-dark{background:#151b18;color:#e5ebe6}.storage-startup-card{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:28px;max-width:360px}.storage-startup-card .brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#254b3b;color:white;font-weight:800}.storage-startup-card span:last-child{font-size:13px;color:#758078}.theme-dark .storage-startup-card span:last-child{color:#9aa99e}.asset-age-warning{display:block;margin-top:3px;color:#9a6a36;font-size:11px;font-weight:600}.theme-dark .asset-age-warning{color:#e4b779}
