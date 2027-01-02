@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -188,4 +188,15 @@ test("transaction spreadsheet detection never falls through to balance import wh
  assert.deepEqual(getMissingTransactionMappings({date:0,type:1,description:2,amount:3,category:-1,account:-1}),["category","account"]);
  assert.deepEqual(getMissingTransactionMappings({date:0,type:1,description:2,amount:3,category:4,account:5}),[]);
  assert.equal(detectSpreadsheetImportKind({date:0,card:1,cash:2}),"balances");
+});
+
+
+test("budget rollover uses the previous month's saved limit and never rolls overspending",()=>{
+ assert.deepEqual(calculateBudgetAllowance({baseBudget:120,previousBudget:100,previousSpent:70,rolloverEnabled:true}),{baseBudget:120,previousBudget:100,previousSpent:70,rollover:30,budget:150});
+ assert.equal(calculateBudgetAllowance({baseBudget:120,previousBudget:100,previousSpent:130,rolloverEnabled:true}).rollover,0);
+ assert.equal(calculateBudgetAllowance({baseBudget:120,previousBudget:100,previousSpent:20,rolloverEnabled:false}).budget,120);
+});
+test("temporary budgets validate months and merge by month and category",()=>{
+ assert.equal(validBudgetMonth("2027-02"),true);assert.equal(validBudgetMonth("2027-13"),false);assert.equal(validBudgetMonth("2027-2"),false);
+ assert.deepEqual(mergeBudgetOverrides({"2027-01":{Food:100,Bills:50}},{"2027-01":{Food:130},"2027-02":{Travel:200}}),{"2027-01":{Food:130,Bills:50},"2027-02":{Travel:200}});
 });
