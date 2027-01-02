@@ -49,7 +49,7 @@ const readLegacy = key => {
   } catch { return null; }
 };
 
-const writePrimary = async (data, updatedAt) => {
+const writePrimary = async (data, updatedAt, expectedRevision) => {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -58,6 +58,7 @@ const writePrimary = async (data, updatedAt) => {
     const currentRequest = store.get(PRIMARY_KEY);
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
+      if (expectedRevision != null && Number(current?.updatedAt || 0) !== Number(expectedRevision)) return;
       if (current && Number(current.updatedAt) >= Number(updatedAt)) return;
       store.put({ id: PRIMARY_KEY, data, updatedAt });
       written = true;
@@ -119,15 +120,15 @@ export const loadLedgerStorage = async fallbackData => {
       localStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(stored.data));
       localStorage.setItem(META_KEY, String(stored.updatedAt));
     } catch {}
-    return { data: stored.data, backend: "indexeddb", migrated: false, backups: await listLedgerBackups() };
+    return { data: stored.data, backend: "indexeddb", migrated: false, revision:Number(stored.updatedAt||0), backups: await listLedgerBackups() };
   }
   const legacyData = readLegacy(LEGACY_DATA_KEY) || fallbackData;
-  return { data: legacyData, backend: "indexeddb", migrated: true, needsWrite: true, backups: await listLedgerBackups() };
+  return { data: legacyData, backend: "indexeddb", migrated: true, revision:0, needsWrite: true, backups: await listLedgerBackups() };
 };
 
-export const persistLedgerStorage = (data, updatedAt = Date.now()) => {
+export const persistLedgerStorage = (data, updatedAt = Date.now(), expectedRevision = null) => {
   const task = writeQueue.then(async () => {
-    const written = await writePrimary(data, updatedAt);
+    const written = await writePrimary(data, updatedAt, expectedRevision);
     if (written) {
       // IndexedDB is the normal write path. Notify other tabs after commit.
       getStorageChannel()?.postMessage({ type:"ledger-updated", updatedAt:Number(updatedAt) });
