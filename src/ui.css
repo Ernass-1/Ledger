@@ -753,3 +753,10 @@ button[type="button"] > span {
 .theme-dark .forecast-included-list,.theme-dark .backup-preview-summary,.theme-dark .net-worth-change,.theme-dark .net-worth-snapshot-tools,.theme-dark .reconciliation-form{border-color:var(--ui-border)}
 .theme-dark .forecast-included-list>label,.theme-dark .people-repayment-history>div{border-color:var(--ui-border)}
 .theme-dark .forecast-included-list>label small,.theme-dark .people-repayment-history{color:var(--ui-muted)}
+
+.transaction-export-row>span{color:#4f5c52}
+.theme-dark .transaction-export-row>span{color:#c4d2c6}
+.theme-dark .text-button{color:#c5e0ca}
+.theme-dark .transaction-amount.income{color:#a7dcb0}
+.theme-dark .transaction-amount.expense{color:#d7e0d8}
+.theme-dark .transaction-info span{color:#c0cbc1}
