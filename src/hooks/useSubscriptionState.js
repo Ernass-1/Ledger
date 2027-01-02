@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 export default function useSubscriptionState(today, data) {
   const [subscriptionForm,setSubscriptionForm] = useState({name:"",amount:"",frequency:"monthly",nextDate:today(),category:"Subscriptions",account:"card",note:""});
