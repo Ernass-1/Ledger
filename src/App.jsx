@@ -58,11 +58,11 @@ const spreadsheetPreviewCounts = (rows, mapping, kind, existingEntries = []) => 
       const account = String(row[mapping.account] ?? "").trim().toLowerCase();
       const fromAccount = String(row[mapping["from account"]] ?? "").trim().toLowerCase();
       const toAccount = String(row[mapping["to account"]] ?? "").trim().toLowerCase();
-      const validAccount = type === "transfer" ? ["card","cash"].includes(fromAccount) && ["card","cash"].includes(toAccount) && fromAccount !== toAccount : ["card","cash"].includes(account || "card");
+      const validAccount = type === "transfer" ? ["card","cash"].includes(fromAccount) && ["card","cash"].includes(toAccount) && fromAccount !== toAccount : ["card","cash"].includes(account);
       if (!date || !["income","expense","transfer"].includes(type) || !Number.isFinite(amount) || amount <= 0 || !validAccount) { rejected++; return; }
       const category = String(row[mapping.category] || "Other").trim().slice(0,160);
       const title = String(row[mapping.description] || "Imported transaction").trim().slice(0,500);
-      const fingerprint = [date,type,title.toLowerCase(),amount.toFixed(2),category.toLowerCase(),account || "card",fromAccount,toAccount].join("|");
+      const fingerprint = [date,type,title.toLowerCase(),amount.toFixed(2),category.toLowerCase(),account,fromAccount,toAccount].join("|");
       const occurrence = counts.get(fingerprint) || 0; counts.set(fingerprint,occurrence+1);
       incoming.push({ id:"ledger-import-"+hash(fingerprint)+"-"+occurrence,date,type,category,title,amount,account:account||"card",fromAccount,toAccount,note:"Imported from Ledger spreadsheet",createdAt:index });
     });
@@ -124,7 +124,7 @@ export default function App() {
   const [autoBackups,setAutoBackups] = useState([]);
   const [backupPreview,setBackupPreview] = useState(null);
   const [storageEstimate,setStorageEstimate] = useState(null);
-  useEffect(()=>{let active=true;getLedgerStorageEstimate().then(value=>{if(active)setStorageEstimate(value);});return()=>{active=false;};},[autoBackups.length]);
+  useEffect(()=>{let active=true;getLedgerStorageEstimate().then(value=>{if(active)setStorageEstimate(value);});return()=>{active=false;};},[autoBackups.length,data]);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
   const [theme,setTheme] = useState(()=>{try{return localStorage.getItem("ledger.theme")==="dark"?"dark":"light";}catch{return "light";}});
