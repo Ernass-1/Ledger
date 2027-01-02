@@ -497,7 +497,7 @@ test.describe("Ledger feature workflows", () => {
     await goTo(page, "Settings");
     await page.locator("summary").filter({ hasText: "Monthly category budgets" }).click();
     await page.getByLabel("Food & drink monthly budget").fill("120");
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").budgets?.["Food & drink"])).toBe(120);
+    await expect.poll(async () => (await readIndexedDBData(page)).budgets?.["Food & drink"]).toBe(120);
   });
 
 });
