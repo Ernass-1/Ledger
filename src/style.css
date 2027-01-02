@@ -1829,3 +1829,10 @@ button[type="button"] > span {
  .insights-page .insights-kpis{gap:7px}
  .insights-page .insights-kpis>div{padding:9px;min-height:64px}
 }
+
+
+/* Accessible contrast for Insights group labels and descriptions */
+.insights-group-heading>span{color:#526b58}
+.insights-group-heading p{color:#626f65}
+.theme-dark .insights-group-heading>span{color:#b4cbb8}
+.theme-dark .insights-group-heading p{color:#c0cbc2}
