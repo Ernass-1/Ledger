@@ -688,3 +688,9 @@ button[type="button"] > span {
 .advanced-filters>label{min-width:0}
 .advanced-filters>label input,.advanced-filters>label select{width:100%;box-sizing:border-box}
 @media(max-width:520px){.transaction-export-row{align-items:stretch;flex-direction:column}.transaction-export-row button{width:100%}}
+
+.budget-template-tools{margin-top:16px;padding-top:14px;border-top:1px solid var(--ui-border,#e7ebe6);display:grid;gap:9px}
+.budget-template-tools h4{margin:0;font-size:13px}
+.budget-template-tools p{margin:0;color:var(--ui-muted,#748078);font-size:12px}
+.budget-template-tools>label{display:grid;gap:6px;max-width:420px}
+.budget-template-tools .form-row{align-items:end}
