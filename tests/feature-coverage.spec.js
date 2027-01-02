@@ -490,6 +490,7 @@ test.describe("Ledger feature workflows", () => {
     await goTo(page, "Transactions");
     await page.getByRole("button", { name: "Edit Feature seed transaction" }).click();
     const editDialog = page.getByRole("dialog", { name: "Edit transaction" });
+    await expectDialogAccessible(page);
     await editDialog.getByLabel("Description").fill("E2E edited transaction");
     await editDialog.getByLabel("Amount").fill("18.25");
     await editDialog.getByRole("button", { name: "Save changes" }).click();
@@ -497,13 +498,16 @@ test.describe("Ledger feature workflows", () => {
 
     await page.getByRole("button", { name: "Delete E2E edited transaction" }).click();
     const confirmation = page.getByRole("dialog", { name: "Delete transaction?" });
+    await expectDialogAccessible(page);
     await expect(confirmation).toContainText("E2E edited transaction");
     await expectDialogAccessible(page);
     await confirmation.getByRole("button", { name: "Keep transaction" }).click();
     await expect(page.getByText("E2E edited transaction", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Delete E2E edited transaction" }).click();
-    await page.getByRole("dialog", { name: "Delete transaction?" }).getByRole("button", { name: "Delete transaction" }).click();
+    const finalDeleteDialog=page.getByRole("dialog", { name: "Delete transaction?" });
+    await expectDialogAccessible(page);
+    await finalDeleteDialog.getByRole("button", { name: "Delete transaction" }).click();
     await expect(page.getByText("E2E edited transaction", { exact: true })).toHaveCount(0);
   });
 
