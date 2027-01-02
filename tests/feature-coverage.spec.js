@@ -141,8 +141,12 @@ test.describe("Ledger feature workflows", () => {
     await expect(dialog).toContainText("2 transactions");
     await expect(dialog).toContainText("1 are hidden");
     await dialog.getByRole("button", { name: /Delete visible only/ }).click();
-    await expect(page.getByText("Hidden selected")).toHaveCount(0);
+    const afterDelete=await readIndexedDBData(page);
+    expect(afterDelete.entries.some(item=>item.id==="bulk-visible")).toBe(false);
+    expect(afterDelete.entries.some(item=>item.id==="bulk-hidden")).toBe(true);
     await page.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async()=>(await readIndexedDBData(page)).entries.some(item=>item.id==="bulk-visible")).toBe(true);
+    await page.getByPlaceholder("Search transactions...").fill("");
     await expect(page.getByText("Hidden selected")).toBeVisible();
   });
 
