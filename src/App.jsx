@@ -94,6 +94,12 @@ const spreadsheetPreviewCounts = (rows, mapping, kind, existingEntries = []) => 
 export default function App() {
   const [saveState,setSaveState] = useState("saved");
   const { data,setData,storageMode,setStorageMode,storageWriteVersion,storageRevision,storageNextRevision,pendingSaveRef,lastSavePromise,autoBackups,setAutoBackups,backupPreview,setBackupPreview,storageEstimate,storageNotice } = useLedgerStorage(read,setSaveState);
+  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
+  const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth } = useBudgetState(today);
+  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft } = useSavingsState(today);
+  const { subscriptionForm, recurringForm } = useSubscriptionState(today);
+  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode } = useReportingState(today);
+  const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm } = useForecastingState(today);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
   const [theme,setTheme] = useState(()=>{try{return localStorage.getItem("ledger.theme")==="dark"?"dark":"light";}catch{return "light";}});
@@ -111,58 +117,42 @@ export default function App() {
   const toggleDashboardWidget = key => updateDashboard(dashboardWidgets.includes(key)?dashboardWidgets.filter(x=>x!==key):[...dashboardWidgets,key]);
   const toggleDashboardCompact = value => {setDashboardCompact(value);try{localStorage.setItem("ledger.dashboard.compact",String(value));}catch{}};
 
-  // State owned by useReportingState.
-  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode } = useReportingState(today);
 
-  // State owned by useReportingState.
-  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode } = useReportingState(today);
-  // State owned by useForecastingState.
-  const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm } = useForecastingState(today);
 
-  // State owned by useForecastingState.
-  const { reminderForm, planForm, scenarioName, scenarioNote, scenarioSelected, scenarioHorizon, scenarioItemForm } = useForecastingState(today);
-  // State owned by useReportingState.
-  const { reportMonth, reportFrom, reportTo, reportType, reportCategory, recapYear, categoryCompareMode } = useReportingState(today);
-  // State owned by useTransactionState.
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
-  // State owned by useSavingsState.
-  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft } = useSavingsState(today);
 
-  // State owned by useTransactionState.
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
+
+
+
+
+
+
+
+
   const [confirmDialog,setConfirmDialog] = useState(null);
   const [confirmPhrase,setConfirmPhrase] = useState("");
   const [editModal,setEditModal] = useState(null);
   const [actionConfirm,setActionConfirm] = useState(null);
-  // State owned by useTransactionState.
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
 
-  // State owned by useTransactionState.
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
+
+
   const [calendarMonth,setCalendarMonth] = useState(today().slice(0,7));
   const [calendarDate,setCalendarDate] = useState(today());
-  // State owned by useTransactionState.
-  const { showForm, templateName, editingId, pendingDelete, bulkDeleteConfirm, bulkCategoryPreview, search, selectedEntryIds, transactionPage, savedFilterName, importPreview, filter, dateFrom, dateTo, accountFilter, categoryFilter, tagFilter, minAmount, maxAmount, showAdvancedFilters, deletedEntry, form } = useTransactionState(today);
+
   const [notice,setNoticeState] = useState("");
   useEffect(()=>{if(storageNotice)setNotice(storageNotice);},[storageNotice]);
   const setNotice = value => {if(pendingSaveRef.current>0&&typeof value==="string"&&value&&!/failed|error|could not|invalid|unavailable/i.test(value)){const version=storageWriteVersion.current;lastSavePromise.current.then(result=>{if(result===true&&storageWriteVersion.current===version)setNoticeState(value);});}else setNoticeState(value);};
-  // State owned by useSavingsState.
-  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft } = useSavingsState(today);
+
   const [netWorthForm,setNetWorthForm] = useState({name:"",amount:"",type:"asset",valuationDate:today(),note:"",estimated:true});
   const [netWorthSnapshotNote,setNetWorthSnapshotNote] = useState("");
   const [reconciliationForm,setReconciliationForm] = useState({account:"card",actual:"",note:""});
   const [peopleForm,setPeopleForm] = useState({person:"",amount:"",direction:"owed",dueDate:"",note:"",linkedTransactionId:""});
-  // State owned by useSubscriptionState.
-  const { subscriptionForm, recurringForm } = useSubscriptionState(today);
+
 
   const [categoryForm,setCategoryForm] = useState({name:"",type:"expense"});
-  // State owned by useBudgetState.
-  const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth } = useBudgetState(today);
 
-  // State owned by useBudgetState.
-  const { budgetOverrideForm, budgetTemplateName, budgetTemplateSelected, budgetCopyTargetMonth } = useBudgetState(today);
-  // State owned by useSavingsState.
-  const { showArchivedSavings, goalHistoryTooltip, goalForm, potForm, potAmounts, contribution, goalPlanDraft, goalScenarioDraft } = useSavingsState(today);
+
+
+
   const save = next => {
     if(storageMode==="checking" || storageMode==="unavailable") { setSaveState("error"); setNotice("Ledger storage is not ready or unavailable. No changes were saved."); return false; }
     try {
