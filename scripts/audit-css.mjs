@@ -13,16 +13,16 @@ async function walk(dir) {
 }
 const files = [...await walk(join(root, "src")), join(root, "index.html")];
 const cssFiles = files.filter(path => path.endsWith(".css"));
-const sourceFiles = files.filter(path => /\\.(jsx?|tsx?|html)$/.test(path) && !path.endsWith(".css"));
-const sources = (await Promise.all(sourceFiles.map(path => readFile(path, "utf8")))).join("\\n");
+const sourceFiles = files.filter(path => /\.(jsx?|tsx?|html)$/.test(path) && !path.endsWith(".css"));
+const sources = (await Promise.all(sourceFiles.map(path => readFile(path, "utf8")))).join("\n");
 const selectors = new Set();
 for (const path of cssFiles) {
   const css = await readFile(path, "utf8");
-  for (const match of css.matchAll(/\\.([A-Za-z_][A-Za-z0-9_-]*)/g)) selectors.add(match[1]);
+  for (const match of css.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)) selectors.add(match[1]);
 }
 const candidates = [...selectors].filter(name => !new RegExp("(^|[^A-Za-z0-9_-])" + name + "([^A-Za-z0-9_-]|$)").test(sources)).sort();
 console.log("CSS selector audit");
 console.log("Selectors checked:", selectors.size);
 console.log("Potentially unused selectors:", candidates.length);
-if (candidates.length) console.log(candidates.join("\\n"));
+if (candidates.length) console.log(candidates.join("\n"));
 console.log("Note: dynamic selectors and third-party injected classes require manual review before deletion.");
