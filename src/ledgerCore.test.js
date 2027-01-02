@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -137,4 +137,22 @@ test("monthly budget snapshot updates to the latest saved budget in that month",
  const nextMonth=upsertMonthlyBudgetSnapshot(revised,"2027-02",{Food:160},"2027-02-01T10:00:00.000Z");
  assert.equal(nextMonth.length,2);
  assert.deepEqual(nextMonth.find(row=>row.month==="2027-01").budgets,{Food:150,Bills:40});
+});
+
+
+test("snapshot imports merge by month and date using the newest timestamp",()=>{
+ const budgets=mergeSnapshotsByPeriod(
+  [{month:"2027-01",budgets:{Food:100},capturedAt:"2027-01-20T10:00:00.000Z"},{month:"2027-02",budgets:{Food:120},capturedAt:"2027-02-01T10:00:00.000Z"}],
+  [{month:"2027-01",budgets:{Food:90},capturedAt:"2027-01-10T10:00:00.000Z"},{month:"2027-02",budgets:{Food:130},capturedAt:"2027-02-02T10:00:00.000Z"}],
+  "month","capturedAt");
+ assert.equal(budgets.length,2);
+ assert.deepEqual(budgets.find(row=>row.month==="2027-01").budgets,{Food:100});
+ assert.deepEqual(budgets.find(row=>row.month==="2027-02").budgets,{Food:130});
+ const netWorth=mergeSnapshotsByPeriod(
+  [{date:"2027-01-01",value:1000,createdAt:"2027-01-01T09:00:00.000Z"}],
+  [{date:"2027-01-01",value:1100,createdAt:"2027-01-01T10:00:00.000Z"},{date:"2027-01-02",value:1200}],
+  "date","createdAt");
+ assert.equal(netWorth.length,2);
+ assert.equal(netWorth.find(row=>row.date==="2027-01-01").value,1100);
+ assert.equal(netWorth.find(row=>row.date==="2027-01-02").value,1200);
 });
