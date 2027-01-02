@@ -1887,7 +1887,7 @@ button[type="button"] > span {
 .shell.theme-dark .icon-btn{background:#202d24;border-color:#3a4b3d;color:#d5e2d6}
 .shell.theme-dark .page-heading h1{color:#edf4ee}
 .shell.theme-dark .page-heading .eyebrow{color:#9fc6a7}
-.shell.theme-dark .subhead{color:#aab9ad}
+.shell.theme-dark .subhead{color:#d0dbd2}
 .shell.theme-dark .stat-card,.shell.theme-dark .history-panel,.shell.theme-dark .monthly-panel,.shell.theme-dark .transactions-section,.shell.theme-dark .settings-card{background:linear-gradient(145deg,#202c24,#1a251e);border-color:#35453a;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .shell.theme-dark .stat-card strong,.shell.theme-dark .section-head h2,.shell.theme-dark .transaction-info strong{color:#e6efe7}
 .shell.theme-dark .stat-head,.shell.theme-dark .stat-card small,.shell.theme-dark .section-head p,.shell.theme-dark .transaction-info span{color:#c0cbc2}
