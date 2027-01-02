@@ -10,7 +10,7 @@ Ledger can store transaction details and information entered in other features, 
 
 Ledger is local-first. The authoritative store is the browser's IndexedDB database named `ledger-storage`. Main data and on-device restore points are stored in IndexedDB. Ledger retains up to five recent restore points and prunes older points when a new one is created.
 
-A legacy `localStorage` compatibility copy may be read during migration and refreshed when data is loaded for recovery, but it is not the normal save path and is not required for a successful IndexedDB save. Cross-tab notifications use BroadcastChannel, not the compatibility copy. Browser storage usage and quota estimates may be available through the browser Storage API; these estimates are approximate and may include other site data.
+A legacy `localStorage` compatibility copy may be read during migration, but it is not rewritten during normal loads or saves and is not required for a successful IndexedDB save. An explicit recovery copy can be written if a recovery workflow requests it. Cross-tab notifications use BroadcastChannel, not the compatibility copy. Browser storage usage and quota estimates may be available through the browser Storage API; these estimates are approximate and may include other site data.
 
 This data is tied to the browser profile and device. It is not automatically available in another browser or on another device. Anyone with access to your unlocked browser profile may be able to access it. Browser storage can be cleared by the user, browser settings, or in some circumstances the browser itself.
 
