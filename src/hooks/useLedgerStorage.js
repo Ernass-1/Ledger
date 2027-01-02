@@ -69,8 +69,10 @@ export default function useLedgerStorage(read, setSaveState) {
 
   useEffect(() => {
     let active = true;
-    getLedgerStorageEstimate().then(value => { if (active) setStorageEstimate(value); });
-    return () => { active = false; };
+    const refresh = () => getLedgerStorageEstimate().then(value => { if (active) setStorageEstimate(value); });
+    refresh();
+    const interval = setInterval(refresh, 60000);
+    return () => { active = false; clearInterval(interval); };
   }, [autoBackups.length]);
 
   return {
