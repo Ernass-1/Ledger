@@ -9,7 +9,7 @@ const url = import.meta.env.VITE_SUPABASE_URL || "https://vknfzovucjburprkxdds.s
 const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const client = url && anonKey ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 
-export default function CloudBackups({ data, onRestore, clientOverride }) {
+export default function CloudBackups({ data, onRestore, clientOverride, autoBackupEnabled = true }) {
   const supabase = clientOverride || client;
   const [session,setSession] = useState(null);
   const [email,setEmail] = useState("");
@@ -150,12 +150,12 @@ export default function CloudBackups({ data, onRestore, clientOverride }) {
   };
 
   useEffect(() => {
-    if(!currentUser || !ready) return;
+    if(!currentUser || !ready || !autoBackupEnabled) return;
     retryCount.current=0;
     if(retryTimer.current) { clearTimeout(retryTimer.current);retryTimer.current=null; }
     const timer=setTimeout(()=>{saveCloudBackup(true,latestData.current);},1800);
     return ()=>clearTimeout(timer);
-  }, [data,currentUser,ready]);
+  }, [data,currentUser,ready,autoBackupEnabled]);
 
   useEffect(()=>()=>{if(retryTimer.current)clearTimeout(retryTimer.current);},[]);
 

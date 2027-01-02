@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:e2e": "playwright test",
-    "audit:css": "node scripts/audit-css.mjs"
+    "audit:css": "node scripts/audit-css.mjs && node scripts/audit-css-cascade.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.4.1",

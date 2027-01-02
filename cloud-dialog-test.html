@@ -31,6 +31,7 @@ window.cloudTestState = { restored: false };
 createRoot(document.getElementById("root")).render(React.createElement(CloudBackups, {
   data: payload,
   clientOverride: fakeClient,
+  autoBackupEnabled: false,
   onRestore: async () => {
     await new Promise(resolve => setTimeout(resolve, 40));
     window.cloudTestState.restored = true;
