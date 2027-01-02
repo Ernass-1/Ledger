@@ -41,7 +41,6 @@ async function addTransaction(page, title, amount, type = "expense") {
 }
 
 test.describe("Ledger feature workflows", () => {
-  test.skip(({ }, testInfo) => testInfo.project.name !== "desktop-chromium", "Full workflows run once on desktop; mobile has dedicated navigation coverage.");
   test("creates expense, income and transfer transactions through the real form", async ({ page }) => {
     await boot(page);
     await addTransaction(page, "E2E groceries", 24.5, "expense");
