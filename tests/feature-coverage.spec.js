@@ -63,6 +63,8 @@ async function goTo(page, tab) {
   } else {
     await page.locator(".sidebar-nav").getByRole("button", { name: tab, exact: true }).click();
   }
+  const boundary = page.locator(".app-error-boundary");
+  if (await boundary.count()) throw new Error("Navigation render failed for " + tab + ": " + (await boundary.locator("pre").textContent()));
 }
 
 async function addTransaction(page, title, amount, type = "expense") {
