@@ -1932,3 +1932,6 @@ button[type="button"] > span {
 .shell.theme-dark .settings-disclosure>summary::after{color:#b4cbb8}
 .shell.theme-dark .settings-card p,.shell.theme-dark .settings-card small,.shell.theme-dark .settings-card .import-help{color:#c0cbc2}
 .shell.theme-dark .settings-card .optional{color:#b8c8ba}
+/* Keep the month-end forecast explanation readable on refreshed surfaces. */
+.shell .month-end-forecast .forecast-note{color:#59685d}
+.shell.theme-dark .month-end-forecast .forecast-note{color:#c0cbc2}
