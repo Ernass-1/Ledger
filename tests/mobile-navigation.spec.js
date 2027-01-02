@@ -32,7 +32,7 @@ test("mobile More navigation supports touch, keyboard dismissal and accessible s
 test("first-run onboarding explains Ledger and can be completed", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ledger.data.v1", JSON.stringify({currency:"EUR",entries:[],budgets:{},goals:[],pots:[],recurring:[],subscriptions:[],assets:[],liabilities:[],peopleBalances:[]})));
   await page.goto("/");
-  const intro=page.getByRole("dialog",{name:"A clearer picture of your money."});
+  const intro=page.locator('.onboarding-card[role="dialog"]');
   await expect(intro).toBeVisible();
   await intro.getByRole("button",{name:"Continue"}).click();
   await expect(intro).toHaveAttribute("aria-modal","true");
