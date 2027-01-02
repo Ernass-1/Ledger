@@ -113,13 +113,8 @@ export const loadLedgerStorage = async fallbackData => {
   const db = await openDatabase();
   await migrateLegacyBackups(db);
   const stored = await readPrimary(db);
-  const localUpdatedAt = (() => { try { return Number(localStorage.getItem(META_KEY)) || 0; } catch { return 0; } })();
   if (stored?.data) {
-    // IndexedDB is authoritative. The localStorage timestamp is metadata only.
-    try {
-      localStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(stored.data));
-      localStorage.setItem(META_KEY, String(stored.updatedAt));
-    } catch {}
+    // IndexedDB is authoritative; do not rewrite the compatibility copy on load.
     return { data: stored.data, backend: "indexeddb", migrated: false, revision:Number(stored.updatedAt||0), backups: await listLedgerBackups() };
   }
   const legacyData = readLegacy(LEGACY_DATA_KEY) || fallbackData;
