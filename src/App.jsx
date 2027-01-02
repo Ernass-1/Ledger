@@ -9,7 +9,7 @@ import PlanningScreen from "./components/PlanningScreen.jsx";
 import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
@@ -353,9 +353,7 @@ export default function App() {
     const item=(data.subscriptions||[]).find(x=>x.id===id);if(!item||item.active===false)return;
     const end=today(),billingDay=Number(item.billingDay)||Number((item.nextDate||end).slice(8,10));const schedule=dueDatesThrough(item.nextDate||end,item.frequency||"monthly",billingDay,end);const dueDates=schedule.dates,due=schedule.nextDate;
     if(!dueDates.length){setNotice("No subscription payment is due yet");setTimeout(()=>setNotice(""),2000);return;}
-    const existing=data.entries.filter(e=>e.subscriptionId===id&&e.scheduledDate);
-    const already=new Set(existing.map(e=>e.scheduledDate));
-    const missing=dueDates.filter(date=>!already.has(date));
+    const missing=dueDates.filter(date=>!isSubscriptionOccurrenceRecorded(data.entries,item,date,id));
     if(!missing.length){if(!save({...data,subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due,billingDay}:x)}))return;setNotice("These subscription dates were already recorded; schedule updated");setTimeout(()=>setNotice(""),2600);return;}
     const entries=missing.map((date,index)=>({id:crypto.randomUUID(),title:item.name,amount:Number(item.amount),type:"expense",category:item.category||"Subscriptions",account:item.account||"card",date,note:"Subscription payment",subscriptionId:id,scheduledDate:date,createdAt:Date.now()+index}));
     if(!save({...data,entries:[...entries,...data.entries],subscriptions:data.subscriptions.map(x=>x.id===id?{...x,nextDate:due,billingDay}:x)}))return;
