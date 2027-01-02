@@ -4,18 +4,18 @@ Ledger is a mobile-first personal finance tracker and installable Progressive We
 
 ## Features
 
-- **Transactions:** income, expenses, transfers, editing, search, filters, tags, bulk actions, and reusable templates.
-- **Accounts and budgets:** card and cash balances, category budgets, rollover settings, budget history, and alerts.
+- **Transactions:** income, expenses, transfers, editing, search, advanced filters, saved filters, tags, confirmed bulk actions with undo, and filtered CSV export. Transaction origins are labelled as manual, imported, recurring or subscription activity.
+- **Accounts and budgets:** card and cash balances, account reconciliation, category budgets, rollover settings, reusable budget templates, month-to-month budget copying, budget history, and budget-versus-actual reporting.
 - **Savings:** goals, pots, contribution history, milestones, projections, and scenario comparisons.
 - **Recurring activity:** recurring transactions, subscriptions, upcoming payments, reminders, and cash-flow planning.
-- **Insights:** monthly and yearly reports, spending trends, category comparisons, forecasts, and net-worth tracking.
-- **Financial records:** assets, liabilities, and people/balances (IOUs).
-- **Backups:** JSON import/export, spreadsheet import, on-device restore points, and optional account-based cloud backups.
+- **Insights:** monthly and yearly reports, spending trends, category comparisons, a financial-health overview, forecasts, and net-worth tracking with manual snapshots and valuation notes.
+- **Financial records:** assets and liabilities with valuation dates and estimated/actual labels; people/balances (IOUs) with partial repayment history, overdue summaries and optional transaction links.
+- **Backups:** JSON import/export, validated spreadsheet previews, five on-device IndexedDB restore points with verification and restore previews, storage quota estimates, and optional account-based cloud backups.
 - **Personalisation:** light/dark themes and a configurable dashboard.
 
 ## Privacy and storage
 
-Ledger is local-first. Your finance data is normally stored in the browser on the device you use. The app uses IndexedDB for its primary local data store and retains a localStorage compatibility copy. On-device restore points are also kept in that browser.
+Ledger is local-first. Your finance data is stored in browser IndexedDB on the device you use. On-device restore points are also stored in IndexedDB and limited to five recent points. A legacy localStorage compatibility copy may be read during migration but is not written during normal saves. Open tabs synchronise through BroadcastChannel and stale writes are rejected by revision checks. Browser storage usage estimates are approximate.
 
 Cloud backup is optional. If you choose to sign in and use it, Ledger sends backup snapshots to the configured Supabase service under your account. Do not enable cloud backup if you do not want your finance data stored remotely. See [the privacy and data guide](docs/PRIVACY.md) for details and limitations.
 
