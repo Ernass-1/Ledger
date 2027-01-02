@@ -105,6 +105,27 @@ test.describe("Ledger feature workflows", () => {
     ]);
   });
 
+
+  test("budget summary separates budgeted, unbudgeted and overall spending", async ({ page }) => {
+    await boot(page, seedData({
+      entries: [
+        { id: "budget-food", date: today(), type: "expense", amount: 40, title: "Budgeted food", category: "Food & drink", account: "card" },
+        { id: "budget-transport", date: today(), type: "expense", amount: 200, title: "Unbudgeted transport", category: "Transport", account: "card" }
+      ],
+      budgets: { "Food & drink": 100 }
+    }));
+    await goTo(page, "Overview");
+    const summary = page.locator(".budget-summary-grid");
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText("Total available budget");
+    await expect(summary).toContainText("Spent in budgeted categories");
+    await expect(summary).toContainText("Remaining budget");
+    await expect(summary).toContainText("Unbudgeted-category spending");
+    await expect(summary).toContainText("Overall monthly spending");
+    const values = await summary.locator("strong").allTextContents();
+    expect(values).toEqual(["€100.00", "€40.00", "€60.00", "€200.00", "€240.00"]);
+  });
+
   test("creates expense, income and transfer transactions through the real form", async ({ page }) => {
     await boot(page);
     await addTransaction(page, "E2E groceries", 24.5, "expense");
