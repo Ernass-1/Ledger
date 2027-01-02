@@ -726,3 +726,10 @@ button[type="button"] > span {
 .app-error-boundary pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 .theme-dark .app-error-boundary{background:#1b251e;color:#edf4ee;border-color:#3a4b3d}
 @media(max-width:680px){.app-error-boundary{margin:8vh 14px;padding:20px}}
+
+.transaction-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;color:var(--ui-muted,#748078);font-size:12px}
+.transaction-pagination>div{display:flex;gap:7px;flex-wrap:wrap}
+.transaction-pagination button{min-height:40px}
+@media(max-width:520px){.transaction-pagination{align-items:stretch;flex-direction:column}.transaction-pagination>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.transaction-pagination button{padding:0 8px}}
+@media(max-width:360px){.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}.mobile-nav button{min-width:0;padding:5px 1px;font-size:9px}.mobile-nav button svg{width:17px;height:17px}.mobile-more-menu{grid-template-columns:1fr;max-height:calc(100dvh - 112px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}}
+@media(max-height:520px){.mobile-more-menu{top:8px;bottom:calc(72px + env(safe-area-inset-bottom));max-height:none;overflow-y:auto;overscroll-behavior:contain}}
