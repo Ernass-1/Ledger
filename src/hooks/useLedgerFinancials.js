@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 
-const monthKeyFor = date => date.toISOString().slice(0,7);
-
 export function useLedgerFinancials({
   data, chartMetrics, categoryCompareMode, recapYear,
   filter, search, dateFrom, dateTo, accountFilter, categoryFilter,
   minAmount, maxAmount, tagFilter
 }) {
-  const monthKey = new Date().toISOString().slice(0,7);
+  const currentDate = new Date();
+  const monthKey = currentDate.getFullYear()+"-"+String(currentDate.getMonth()+1).padStart(2,"0");
   const monthEntries = useMemo(() => data.entries.filter(e=>e.date?.slice(0,7)===monthKey),[data.entries,monthKey]);
   const monthIncome = monthEntries.filter(e=>e.type==="income").reduce((s,e)=>s+Number(e.amount||0),0);
   const monthExpenses = monthEntries.filter(e=>e.type==="expense").reduce((s,e)=>s+Number(e.amount||0),0);
