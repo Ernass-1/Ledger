@@ -9,7 +9,7 @@ import PlanningScreen from "./components/PlanningScreen.jsx";
 import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
@@ -464,9 +464,8 @@ export default function App() {
       const headers=(rows[0]||[]).map(value=>String(value||"").trim().toLowerCase());
       const aliases={date:["date","transaction date","posted date"],type:["type","transaction type"],category:["category","expense category"],description:["description","title","name","merchant","payee"],amount:["amount","value","transaction amount"],account:["account","payment account"],"from account":["from account","source account"],"to account":["to account","destination account"],card:["card","card balance","bank balance"],cash:["cash","cash balance"]};
       const detected=Object.fromEntries(Object.entries(aliases).map(([key,names])=>[key,headers.findIndex(header=>names.includes(header))]));
-      const transactionLike=detected.type>=0||detected.description>=0||detected.amount>=0;
-      const importKind=transactionLike?"transactions":"balances";
-      const defaultMapping=transactionLike?{date:detected.date,type:detected.type,category:detected.category,description:detected.description,amount:detected.amount,account:detected.account,"from account":detected["from account"],"to account":detected["to account"]}:{date:detected.date>=0?detected.date:0,card:detected.card>=0?detected.card:1,cash:detected.cash>=0?detected.cash:2};
+      const importKind=detectSpreadsheetImportKind(detected);
+      const defaultMapping=importKind==="transactions"?{date:detected.date,type:detected.type,category:detected.category,description:detected.description,amount:detected.amount,account:detected.account,"from account":detected["from account"],"to account":detected["to account"]}:{date:detected.date>=0?detected.date:0,card:detected.card>=0?detected.card:1,cash:detected.cash>=0?detected.cash:2};
       if(!mappingOverride){setImportPreview({file,headers,mapping:defaultMapping,kind:importKind,sampleRows:rows.slice(1,4)});return;}
       const dateFromCell=value=>{
         if(value instanceof Date && !Number.isNaN(value.getTime())) {
@@ -489,8 +488,9 @@ export default function App() {
         return NaN;
       };
       const mapped=mappingOverride;
-      const required=["date","type","category","description","amount","account"];
-      if(required.every(header=>mapped[header]>=0)) {
+      if(importKind==="transactions") {
+        const missingMappings=getMissingTransactionMappings(mapped);
+        if(missingMappings.length) throw Error("Transaction spreadsheet detected, but these required columns are not mapped: "+missingMappings.join(", ")+". Map each field before importing. This file will not be treated as a balance-history spreadsheet.");
         const col=name=>mapped[name], imported=[], fingerprintCounts=new Map();
         const stableHash=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0).toString(36);};
         let rejected=0;
