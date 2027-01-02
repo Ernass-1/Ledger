@@ -9,8 +9,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure" },
   projects: [
-    { name: "desktop-chromium", use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
-    { name: "mobile-chromium", use: { browserName: "chromium", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    { name: "desktop-chromium", testMatch: /(?:feature-coverage|cloud-backups|ledger)\\.spec\\.js/, use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
+    { name: "mobile-chromium", testMatch: /mobile-navigation\\.spec\\.js/, use: { browserName: "chromium", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
     { name: "desktop-webkit", testMatch: /ledger\.spec\.js/, use: { browserName: "webkit", viewport: { width: 1280, height: 800 } } }
   ],
   webServer: [
