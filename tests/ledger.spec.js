@@ -150,7 +150,7 @@ test("mobile More navigation and dark theme remain usable across every screen", 
       await page.getByRole("button", { name: "More" }).click();
       await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name, exact: true }).click();
     }
-    await expect(page.locator(".shell")).toHaveClass(/theme-dark/);
+    await expect(page.locator(".shell"), `screen ${name} should remain mounted`).toHaveClass(/theme-dark/);
     await expect(page.locator(".content h1").first()).toBeVisible();
     const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     expect(dimensions.scroll, name + " should not cause horizontal page overflow").toBeLessThanOrEqual(dimensions.width + 1);
