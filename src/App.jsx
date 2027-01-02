@@ -32,7 +32,7 @@ export default function App() {
   const storageWriteVersion = useRef(0);
   const storageRevision = useRef(0);
   const storageNextRevision = useRef(0);
-  const pendingSaveRef = useRef(false);
+  const pendingSaveRef = useRef(0);
   const lastSavePromise = useRef(Promise.resolve(true));
   useEffect(() => {
     let active = true;
@@ -129,7 +129,7 @@ export default function App() {
   const [deletedEntry,setDeletedEntry] = useState(null);
   const [form,setForm] = useState({title:"",amount:"",type:"expense",category:"Everyday",account:"card",fromAccount:"card",toAccount:"cash",date:today(),note:"",tags:""});
   const [notice,setNoticeState] = useState("");
-  const setNotice = value => {if(pendingSaveRef.current&&typeof value==="string"&&value&&!/failed|error|could not|invalid|unavailable/i.test(value)){const version=storageWriteVersion.current;lastSavePromise.current.then(result=>{if(result===true&&storageWriteVersion.current===version)setNoticeState(value);});}else setNoticeState(value);};
+  const setNotice = value => {if(pendingSaveRef.current>0&&typeof value==="string"&&value&&!/failed|error|could not|invalid|unavailable/i.test(value)){const version=storageWriteVersion.current;lastSavePromise.current.then(result=>{if(result===true&&storageWriteVersion.current===version)setNoticeState(value);});}else setNoticeState(value);};
   const [goalForm,setGoalForm] = useState({name:"",target:"",deadline:""});
   const [potForm,setPotForm] = useState({name:"",target:""});
   const [potAmounts,setPotAmounts] = useState({});
@@ -179,14 +179,14 @@ export default function App() {
       const updatedAt=Date.now()+writeVersion;
       const expectedRevision=storageNextRevision.current;
       storageNextRevision.current=updatedAt;
-      pendingSaveRef.current=true;
+      pendingSaveRef.current+=1;
       lastSavePromise.current=persistLedgerStorage(complete,updatedAt,expectedRevision).then(async written=>{
         if(!written){
           const latest=await loadLedgerStorage(complete);
           if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);storageNextRevision.current=storageRevision.current;setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
         } else { storageRevision.current=updatedAt;storageNextRevision.current=updatedAt; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
-        pendingSaveRef.current=false;
+        pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
         return Boolean(written);
       }).catch(()=>{
         if(storageWriteVersion.current===writeVersion){
