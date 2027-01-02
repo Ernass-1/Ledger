@@ -45,6 +45,61 @@ async function addTransaction(page, title, amount, type = "expense") {
 }
 
 test.describe("Ledger feature workflows", () => {
+
+  test("imports balance history chronologically with distinct opening card and cash records", async ({ page }) => {
+    await boot(page, seedData({ entries: [] }));
+    await goTo(page, "Settings");
+    const csv = [
+      "Date,Card balance,Cash balance",
+      "2025-01-10,130,40",
+      "2025-01-01,100,50",
+      "2025-01-05,120,45",
+      "2025-01-10,150,42"
+    ].join("\n");
+    await page.locator('input[type="file"][accept*=".xlsx"]').setInputFiles({
+      name: "balance-history.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv)
+    });
+    const preview = page.getByRole("dialog", { name: "Preview and map columns" });
+    await expect(preview).toBeVisible();
+    await expect(preview.getByLabel("Date")).toHaveValue("0");
+    await preview.getByRole("button", { name: "Continue to import" }).click();
+    const confirm = page.getByRole("dialog", { name: "Confirm action" });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Import balances" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /Imported 6 spreadsheet records/ })).toBeVisible();
+    const saved = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("ledger-storage", 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const record = await new Promise((resolve, reject) => {
+        const request = db.transaction("records", "readonly").objectStore("records").get("primary");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return record?.data || {};
+    });
+    const imported = saved.entries.filter(item => item.note === "Imported from spreadsheet");
+    expect(imported).toHaveLength(6);
+    expect(new Set(imported.map(item => item.id)).size).toBe(6);
+    expect(imported.filter(item => item.date === "2025-01-01").map(item => [item.title, item.amount, item.type, item.account])).toEqual([
+      ["Opening card balance", 100, "income", "card"],
+      ["Opening cash balance", 50, "income", "cash"]
+    ]);
+    expect(imported.filter(item => item.date === "2025-01-05").map(item => [item.title, item.amount, item.type, item.account])).toEqual([
+      ["Card balance change", 20, "income", "card"],
+      ["Cash balance change", 5, "expense", "cash"]
+    ]);
+    expect(imported.filter(item => item.date === "2025-01-10").map(item => [item.title, item.amount, item.type, item.account])).toEqual([
+      ["Card balance change", 30, "income", "card"],
+      ["Cash balance change", 3, "expense", "cash"]
+    ]);
+  });
+
   test("creates expense, income and transfer transactions through the real form", async ({ page }) => {
     await boot(page);
     await addTransaction(page, "E2E groceries", 24.5, "expense");
