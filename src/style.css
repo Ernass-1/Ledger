@@ -278,7 +278,7 @@ footer{padding:20px 0 0}
 .theme-dark{}
 .theme-dark .sidebar,.theme-dark .topbar,.theme-dark .mobile-nav{background:#1c2420;border-color:#303b34}
 .theme-dark .brand,.theme-dark h1,.theme-dark .section-head h2,.theme-dark .settings-card h3,.theme-dark .goal-card-head h3{color:#e5ebe6}
-.theme-dark .brand small,.theme-dark .eyebrow,.theme-dark .nav-label,.theme-dark .local-pill,.theme-dark .subhead,.theme-dark footer{color:#94a398}
+.theme-dark .brand small,.theme-dark .eyebrow,.theme-dark .nav-label,.theme-dark .local-pill,.theme-dark .subhead,.theme-dark footer{color:#dce8df}
 .theme-dark .nav-item{}
 .theme-dark .nav-item.active,.theme-dark .mobile-nav button.active{background:#293a30;color:#a8d2b1}
 .theme-dark .mobile-nav button{}
@@ -1501,7 +1501,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 /* Accessibility contrast refinements */
 .local-pill,.eyebrow,.subhead{color:#526257}
-.theme-dark .local-pill,.theme-dark .eyebrow,.theme-dark .subhead{color:#b4c8b8}
+.theme-dark .local-pill,.theme-dark .eyebrow,.theme-dark .subhead{color:#dce8df}
 
 
 /* WCAG contrast: strengthen secondary text and financial status colours */
@@ -1887,7 +1887,7 @@ button[type="button"] > span {
 .shell.theme-dark .icon-btn{background:#202d24;border-color:#3a4b3d;color:#d5e2d6}
 .shell.theme-dark .page-heading h1{color:#edf4ee}
 .shell.theme-dark .page-heading .eyebrow{color:#9fc6a7}
-.shell.theme-dark .subhead{color:#d0dbd2}
+.shell.theme-dark .subhead{color:#dce8df}
 .shell.theme-dark .stat-card,.shell.theme-dark .history-panel,.shell.theme-dark .monthly-panel,.shell.theme-dark .transactions-section,.shell.theme-dark .settings-card{background:linear-gradient(145deg,#202c24,#1a251e);border-color:#35453a;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .shell.theme-dark .stat-card strong,.shell.theme-dark .section-head h2,.shell.theme-dark .transaction-info strong{color:#e6efe7}
 .shell.theme-dark .stat-head,.shell.theme-dark .stat-card small,.shell.theme-dark .section-head p,.shell.theme-dark .transaction-info span{color:#c0cbc2}
