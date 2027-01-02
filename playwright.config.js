@@ -13,10 +13,8 @@ export default defineConfig({
     { name: "mobile-chromium", use: { browserName: "chromium", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
     { name: "desktop-webkit", testMatch: /ledger\.spec\.js/, use: { browserName: "webkit", viewport: { width: 1280, height: 800 } } }
   ],
-  webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000
-  }
+  webServer: [
+    { command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort", url: "http://127.0.0.1:4173", reuseExistingServer: !process.env.CI, timeout: 120000 },
+    { command: "npm run dev -- --host 127.0.0.1 --port 4174 --strictPort", url: "http://127.0.0.1:4174/cloud-dialog-test.html", reuseExistingServer: !process.env.CI, timeout: 120000 }
+  ]
 });

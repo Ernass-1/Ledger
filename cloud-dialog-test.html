@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Cloud backup dialog test harness</title></head>
+<body><main id="root"></main><script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+import CloudBackups from "/src/CloudBackups.jsx";
+const payload = { backupVersion: 2, app: "Ledger", currency: "EUR", entries: [], budgets: {}, goals: [], recurring: [], categories: { income: [], expense: [] } };
+const rows = [{ id: "cloud-backup-1", created_at: "2027-01-02T10:00:00.000Z" }];
+const fakeClient = {
+  auth: {
+    getSession: async () => ({ data: { session: { user: { id: "test-user", email: "tester@example.invalid" } } }, error: null }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+  },
+  from() {
+    return {
+      select(columns) {
+        const query = { filters: [], columns,
+          eq(key, value) { this.filters.push([key, value]); return this; },
+          order() { return this; },
+          limit: async () => ({ data: rows, error: null }),
+          single: async () => ({ data: { payload }, error: null })
+        };
+        return query;
+      },
+      delete() { return { eq() { return this; }, then(resolve) { resolve({ error: null }); } }; }
+    };
+  }
+};
+window.cloudTestState = { restored: false };
+createRoot(document.getElementById("root")).render(React.createElement(CloudBackups, {
+  data: payload,
+  clientOverride: fakeClient,
+  onRestore: async () => {
+    await new Promise(resolve => setTimeout(resolve, 40));
+    window.cloudTestState.restored = true;
+    return true;
+  }
+}));
+</script></body></html>
