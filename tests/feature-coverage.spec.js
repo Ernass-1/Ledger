@@ -285,8 +285,8 @@ test.describe("Ledger feature workflows", () => {
 
     await page.getByRole("button", { name: "Create backup now" }).click();
     await expect(page.getByText(/On-device restore points/)).toBeVisible();
-    await page.getByRole("button", { name: "Restore" }).first().click();
-    const restoreDialog = page.getByRole("dialog", { name: "Confirm action" });
+    await page.getByRole("button", { name: "Preview restore" }).first().click();
+    const restoreDialog = page.getByRole("dialog", { name: "Review data to restore" });
     await expect(restoreDialog).toBeVisible();
     await restoreDialog.getByRole("button", { name: "Restore backup" }).click();
     await expect(page.getByText("Backup restored")).toBeVisible();
@@ -348,7 +348,7 @@ test.describe("Ledger feature workflows", () => {
     await goTo(page, "Settings");
     await page.locator("summary").filter({ hasText: "Data management centre" }).click();
     await page.getByRole("button", { name: "Create backup now" }).click();
-    await expect(page.getByText("On-device restore points", { exact: true })).toBeVisible();
+    await expect(page.getByText(/On-device restore points/)).toBeVisible();
     const result = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open("ledger-storage", 2);
@@ -435,8 +435,9 @@ test.describe("Ledger feature workflows", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     failures.push(...dialogResults.violations
-      .filter(item => item.impact === "critical" || item.impact === "serious")
+      .filter(item => item.impact === "critical" || item.impact === "serious" || item.impact === "moderate")
       .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
+    await page.getByRole("button",{name:"Close transaction dialog"}).click();
     await goTo(page,"Settings");
     await page.getByRole("button",{name:"Dark",exact:true}).click();
     for(const screen of screens){
@@ -483,7 +484,7 @@ test.describe("Ledger feature workflows", () => {
     const assetForm = page.locator("form.net-worth-add");
     await assetForm.getByLabel("Name").fill("E2E savings account");
     await assetForm.getByLabel("Amount").fill("350");
-    await assetForm.getByLabel("Type").selectOption("asset");
+    await assetForm.getByLabel("Type",{exact:true}).selectOption("asset");
     await assetForm.getByRole("button", { name: "Add item" }).click();
     await expect(page.getByText("E2E savings account", { exact: true })).toBeVisible();
 
