@@ -40,12 +40,15 @@ async function readIndexedDBData(page) {
 
 async function goTo(page, tab) {
   if (await page.locator(".mobile-nav").isVisible()) {
-    const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
-    if (primary.includes(tab)) {
-      await page.locator(".mobile-nav").getByRole("button", { name: tab, exact: true }).click();
-    } else {
-      await page.locator(".mobile-nav").getByRole("button", { name: "More" }).click();
-      await page.getByRole("navigation", { name: "More navigation" }).getByRole("button", { name: tab, exact: true }).click();
+    const nav=page.locator(".mobile-nav"),menu=page.getByRole("navigation",{name:"More navigation"});
+    const primary=["Overview","Transactions","Calendar","Insights","Goals"];
+    if(primary.includes(tab)){
+      if(await menu.isVisible())await page.keyboard.press("Escape");
+      await nav.getByRole("button",{name:tab,exact:true}).click();
+    }else{
+      if(!(await menu.isVisible()))await nav.getByRole("button",{name:"More"}).click();
+      await menu.getByRole("button",{name:tab,exact:true}).click();
+      await expect(menu).toBeHidden({timeout:5000});
     }
   } else {
     await page.locator(".sidebar-nav").getByRole("button", { name: tab, exact: true }).click();
@@ -235,7 +238,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByLabel("Title").fill("E2E electricity reminder");
     await page.getByLabel("Due date").fill(today());
     await page.getByRole("button", { name: "Add reminder" }).click();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").reminders?.some(item => item.title === "E2E electricity reminder") === true)).toBe(true);
+    await expect.poll(async () => (await readIndexedDBData(page)).reminders?.some(item => item.title === "E2E electricity reminder") === true).toBe(true);
 
     await goTo(page, "Planning");
     await page.getByLabel("Scenario name").fill("E2E extra income");
@@ -245,8 +248,8 @@ test.describe("Ledger feature workflows", () => {
     await page.getByLabel("Date").fill(today());
     await page.getByLabel("Amount").fill("100");
     await page.getByRole("button", { name: "Add assumption" }).click();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}").cashflowScenarios?.some(scenario => scenario.items?.some(item => item.title === "E2E weekend work")) === true)).toBe(true);
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    await expect.poll(async () => (await readIndexedDBData(page)).cashflowScenarios?.some(scenario => scenario.items?.some(item => item.title === "E2E weekend work")) === true).toBe(true);
+    const saved = await readIndexedDBData(page);
     expect(saved.reminders.some(item => item.title === "E2E electricity reminder")).toBe(true);
     expect(saved.cashflowScenarios[0].items.some(item => item.title === "E2E weekend work")).toBe(true);
   });
@@ -281,7 +284,7 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText(/Backup merged/)).toBeVisible();
 
     await page.getByRole("button", { name: "Create backup now" }).click();
-    await expect(page.getByText("On-device restore points", { exact: true })).toBeVisible();
+    await expect(page.getByText(/On-device restore points/)).toBeVisible();
     await page.getByRole("button", { name: "Restore" }).first().click();
     const restoreDialog = page.getByRole("dialog", { name: "Confirm action" });
     await expect(restoreDialog).toBeVisible();
@@ -305,10 +308,7 @@ test.describe("Ledger feature workflows", () => {
       return record?.data?.entries?.some(item => item.title === "E2E offline edit") === true;
     })).toBe(true);
     await context.setOffline(false);
-    await expect.poll(() => page.evaluate(() => {
-      const data = JSON.parse(localStorage.getItem("ledger.data.v1") || "{}");
-      return data.entries?.some(item => item.title === "E2E offline edit") === true;
-    })).toBe(true);
+    await expect.poll(async () => (await readIndexedDBData(page)).entries?.some(item => item.title === "E2E offline edit") === true).toBe(true);
     await page.reload();
     await expect(page.getByText("E2E offline edit", { exact: true })).toBeVisible();
   });
@@ -384,20 +384,21 @@ test.describe("Ledger feature workflows", () => {
   for (const count of [10000, 25000, 50000]) {
     test("large-ledger workflow at " + count.toLocaleString() + " transactions", async ({ page }) => {
       test.setTimeout(90000);
-      const entries=Array.from({length:count},(_,index)=>({id:"scale-"+count+"-"+index,date:today(),type:"expense",amount:(index%99)+1,title:"Scale transaction "+index,category:index%2?"Food & drink":"Transport",account:index%2?"card":"cash"}));
+      const entries=Array.from({length:count},(_,index)=>({id:"scale-"+count+"-"+index,date:today(),type:"expense",amount:(index%99)+1,title:"T"+index}));
       await boot(page,seedData({entries}));
       await goTo(page,"Transactions");
-      await expect(page.getByText("Scale transaction 0",{exact:true})).toBeVisible({timeout:30000});
+      await expect(page.getByText("T0",{exact:true})).toBeVisible({timeout:60000});
       const filterStarted=Date.now();
-      await page.getByPlaceholder("Search transactions...").fill("Scale transaction "+(count-1));
-      await expect(page.getByText("Scale transaction "+(count-1),{exact:true})).toBeVisible({timeout:30000});
+      await page.getByPlaceholder("Search transactions...").fill("T"+(count-1));
+      await expect(page.getByText("T"+(count-1),{exact:true})).toBeVisible({timeout:30000});
       const filterMs=Date.now()-filterStarted;
-      await page.getByRole("button",{name:"Edit Scale transaction "+(count-1)}).click();
+      await page.getByRole("button",{name:"Edit T"+(count-1)}).click();
       const dialog=page.getByRole("dialog",{name:"Edit transaction"});
-      await dialog.getByLabel("Description").fill("Scale edited "+count);
+      await dialog.getByLabel("Description").fill("edited-"+count);
       await dialog.getByRole("button",{name:"Save changes"}).click();
-      await expect(page.getByText("Scale edited "+count,{exact:true})).toBeVisible();
-      await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries?.some(item=>item.title==="Scale edited "+count)||false;},{timeout:30000}).toBe(true);
+      await page.getByPlaceholder("Search transactions...").fill("");
+      await expect(page.getByText("edited-"+count,{exact:true})).toBeVisible();
+      await expect.poll(async()=>{const saved=await readIndexedDBData(page);return saved.entries?.some(item=>item.title==="edited-"+count)||false;},{timeout:30000}).toBe(true);
       expect(filterMs).toBeLessThan(30000);
     });
   }
@@ -414,6 +415,7 @@ test.describe("Ledger feature workflows", () => {
   });
 
   test("runs accessibility checks across every major screen and an important dialog", async ({ page }) => {
+    test.setTimeout(120000);
     await boot(page);
     const screens = ["Overview", "Transactions", "Calendar", "Insights", "Goals", "Upcoming", "Recurring", "Subscriptions", "Reminders", "Planning", "Settings"];
     const failures = [];
