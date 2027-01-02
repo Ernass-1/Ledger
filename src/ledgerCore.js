@@ -274,3 +274,18 @@ export const mergeBudgetOverrides = (existing, incoming) => {
   });
   return merged;
 };
+
+
+export const advanceCalendarMonths = (date, months, anchorDay = Number(String(date).slice(8, 10))) => {
+  if (!validISODate(date) || !Number.isInteger(months) || months < 0 || months > 120) return date;
+  let result = date;
+  for (let index = 0; index < months; index++) result = advanceCalendarDate(result, "monthly", anchorDay);
+  return result;
+};
+
+export const summarizeScenarioAssumptions = (items, fromDate, toDate) => {
+  const included = (items || []).filter(item => validISODate(item.date) && item.date >= fromDate && item.date <= toDate && ["income", "expense"].includes(item.type));
+  const income = included.filter(item => item.type === "income").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const expenses = included.filter(item => item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  return { items: included, income, expenses, net: income - expenses };
+};
