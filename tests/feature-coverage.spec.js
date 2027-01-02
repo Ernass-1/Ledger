@@ -126,6 +126,29 @@ test.describe("Ledger feature workflows", () => {
     expect(values).toEqual(["€100.00", "€40.00", "€60.00", "€200.00", "€240.00"]);
   });
 
+
+  test("bulk deletion confirms hidden selections and supports undo", async ({ page }) => {
+    await boot(page, seedData({ entries: [
+      { id: "bulk-visible", date: today(), type: "expense", amount: 10, title: "Visible selected", category: "Food & drink", account: "card" },
+      { id: "bulk-hidden", date: today(), type: "expense", amount: 20, title: "Hidden selected", category: "Transport", account: "card" }
+    ] }));
+    await goTo(page, "Transactions");
+    await page.getByRole("checkbox", { name: "Select Visible selected" }).check();
+    await page.getByRole("checkbox", { name: "Select Hidden selected" }).check();
+    await page.getByLabel("Category filter").selectOption("Food & drink").catch(async () => {
+      const selects = page.locator(".toolbar select");
+      await selects.last().selectOption("Food & drink");
+    });
+    await page.getByRole("button", { name: "Delete selected" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete selected transactions?" });
+    await expect(dialog).toContainText("2 transactions");
+    await expect(dialog).toContainText("1 are hidden");
+    await dialog.getByRole("button", { name: /Delete visible only/ }).click();
+    await expect(page.getByText("Hidden selected")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Hidden selected")).toBeVisible();
+  });
+
   test("creates expense, income and transfer transactions through the real form", async ({ page }) => {
     await boot(page);
     await addTransaction(page, "E2E groceries", 24.5, "expense");
