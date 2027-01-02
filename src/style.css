@@ -1789,9 +1789,9 @@ button[type="button"] > span {
 .insights-page .insights-overview{margin:0;padding:24px 26px}
 .insights-group{min-width:0}
 .insights-group-heading{display:grid;grid-template-columns:1fr;gap:4px;margin:0 2px 12px}
-.insights-group-heading>span{font-size:9px;font-weight:800;letter-spacing:1.45px;color:#718778}
+.insights-group-heading>span{font-size:9px;font-weight:800;letter-spacing:1.45px;color:#526b58}
 .insights-group-heading h2{margin:0;color:#2d3b31;font:700 19px Manrope,sans-serif;letter-spacing:-.35px}
-.insights-group-heading p{margin:0;color:#89948b;font-size:11px;line-height:1.5}
+.insights-group-heading p{margin:0;color:#626f65;font-size:11px;line-height:1.5}
 .insights-group>.insights-disclosure{margin:0 0 9px;border:1px solid #e8ebe5;border-radius:12px;background:#fff;overflow:clip;box-shadow:0 2px 8px rgba(34,54,39,.025)}
 .insights-group>.insights-disclosure:last-child{margin-bottom:0}
 .insights-group>.insights-disclosure>summary{min-height:54px;padding:14px 17px;font-size:12px;font-weight:700;color:#35473a;gap:10px}
@@ -1804,9 +1804,9 @@ button[type="button"] > span {
 .insights-page .insights-overview-head{margin-bottom:20px}
 .insights-page .insights-kpis>div{min-height:76px;display:flex;flex-direction:column;justify-content:center}
 .insights-page .insights-kpis strong{font-size:clamp(14px,1.4vw,18px)}
-.theme-dark .insights-group-heading>span{color:#9db6a2}
+.theme-dark .insights-group-heading>span{color:#b4cbb8}
 .theme-dark .insights-group-heading h2{color:#e1eae2}
-.theme-dark .insights-group-heading p{color:#aab8ac}
+.theme-dark .insights-group-heading p{color:#c0cbc2}
 .theme-dark .insights-group>.insights-disclosure{background:#202d25;border-color:#35443a;box-shadow:none}
 .theme-dark .insights-group>.insights-disclosure>summary{color:#e0e9e1}
 .theme-dark .insights-group>.insights-disclosure>summary::after{background:#2b3b30;color:#b9d0bd}
@@ -1830,9 +1830,3 @@ button[type="button"] > span {
  .insights-page .insights-kpis>div{padding:9px;min-height:64px}
 }
 
-
-/* Accessible contrast for Insights group labels and descriptions */
-.insights-group-heading>span{color:#526b58}
-.insights-group-heading p{color:#626f65}
-.theme-dark .insights-group-heading>span{color:#b4cbb8}
-.theme-dark .insights-group-heading p{color:#c0cbc2}
