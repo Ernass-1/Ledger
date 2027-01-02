@@ -200,6 +200,8 @@ export default function App() {
         if(storageWriteVersion.current===writeVersion){
           setSaveState("error");
           setStorageMode("unavailable");
+          setData(committedDataRef.current);
+          storageNextRevision.current=storageRevision.current;
           setNoticeState("Save failed. The uncommitted change was reverted; your last saved data is still available.");
         }
         pendingSaveRef.current=Math.max(0,pendingSaveRef.current-1);
