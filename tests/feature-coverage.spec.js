@@ -20,6 +20,24 @@ async function boot(page, data = seedData()) {
   await page.goto("/");
 }
 
+
+async function readIndexedDBData(page) {
+  return page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("ledger-storage", 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const request = db.transaction("records", "readonly").objectStore("records").get("primary");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record?.data || {};
+  });
+}
+
 async function goTo(page, tab) {
   if (await page.locator(".mobile-nav").isVisible()) {
     const primary = ["Overview", "Transactions", "Calendar", "Insights", "Goals"];
@@ -173,7 +191,7 @@ test.describe("Ledger feature workflows", () => {
     await page.locator("form.subscription-create").getByRole("button", { name: "Save subscription" }).click();
     await expect(page.getByText("E2E test service", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Record payment" }).click();
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    const saved = await readIndexedDBData(page);
     expect(saved.entries.some(item => item.title === "E2E test service" && item.subscriptionId)).toBe(true);
     expect(saved.subscriptions[0].nextDate).not.toBe(today());
   });
