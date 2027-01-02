@@ -377,7 +377,7 @@ export default function App() {
   const calendarLastDay = new Date(calendarFirst.getFullYear(),calendarFirst.getMonth()+1,0);
   const calendarRangeEnd = calendarCells[calendarCells.length-1];
   const calendarSchedules = [...(data.recurring||[]).map(item=>({...item,source:"recurring"})),...(data.subscriptions||[]).filter(item=>item.active!==false).map(item=>({...item,title:item.name,type:"expense",source:"subscription"}))];
-  const calendarScheduledItems = calendarSchedules.flatMap(item=>{let date=item.nextDate||today(),guard=0;const rows=[];while(date<=calendarRangeEnd&&guard<500){if(date>=calendarCells[0])rows.push({date,item,source:item.source,key:item.id+"-"+date});date=advanceCalendarDate(date,item.frequency||"monthly",item.billingDay||Number((item.nextDate||date).slice(8,10)));guard++;}return rows;});
+  const calendarScheduledItems = calendarSchedules.flatMap(item=>dueDatesThrough(item.nextDate||today(),item.frequency||"monthly",item.billingDay||Number((item.nextDate||today()).slice(8,10)),calendarRangeEnd,5000).dates.filter(date=>date>=calendarCells[0]).map(date=>({date,item,source:item.source,key:item.id+"-"+date})));
   const calendarSelectedSchedules = calendarScheduledItems.filter(row=>row.date===calendarDate);
   const calendarMonthSchedules = calendarScheduledItems.filter(row=>row.date.slice(0,7)===calendarMonth);
   const calendarScheduledIncome = calendarMonthSchedules.filter(row=>row.item.type==="income").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
