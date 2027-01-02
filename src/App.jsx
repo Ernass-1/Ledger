@@ -130,8 +130,12 @@ export default function App() {
   const save = next => {
     try {
       const month=today().slice(0,7);
-      const monthBudgets={...(next.budgets||{}),...(next.budgetOverrides?.[month]||{})};
-      const budgetSnapshots=upsertMonthlyBudgetSnapshot(next.budgetSnapshots||data.budgetSnapshots||[],month,monthBudgets,new Date().toISOString());
+      const changedOverrideMonths = [...new Set([...Object.keys(data.budgetOverrides||{}),...Object.keys(next.budgetOverrides||{})])].filter(key=>JSON.stringify(data.budgetOverrides?.[key]||{})!==JSON.stringify(next.budgetOverrides?.[key]||{}));
+      let budgetSnapshots=[...(next.budgetSnapshots||data.budgetSnapshots||[])];
+      for(const snapshotMonth of new Set([month,...changedOverrideMonths])) {
+        const monthBudgets={...(next.budgets||{}),...(next.budgetOverrides?.[snapshotMonth]||{})};
+        budgetSnapshots=upsertMonthlyBudgetSnapshot(budgetSnapshots,snapshotMonth,monthBudgets,new Date().toISOString());
+      }
       const summary=calculateFinancialSummary(next.entries||[],today());
       const netWorth=calculateNetWorth({cardBalance:summary.cardBalance,cashBalance:summary.cashBalance,assets:next.assets||[],liabilities:next.liabilities||[],peopleBalances:next.peopleBalances||[]});
       const netWorthSnapshots=[...(next.netWorthSnapshots||data.netWorthSnapshots||[])];
@@ -288,7 +292,7 @@ export default function App() {
   const previousBudgetSnapshot = (data.budgetSnapshots||[]).find(item=>item.month===previousMonthKey);
   const budgetRows = budgetCategories.filter(category=>Number(effectiveBudgets?.[category])>0).map(category=>{const previousSpent=previousMonthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0),allowance=calculateBudgetAllowance({baseBudget:effectiveBudgets[category],previousBudget:previousBudgetSnapshot?.budgets?.[category]??data.budgets?.[category]??0,previousSpent,rolloverEnabled:data.budgetRollover?.[category]===true});return {category,...allowance,spent:monthEntries.filter(e=>e.type==="expense"&&e.category===category).reduce((sum,e)=>sum+Number(e.amount||0),0),temporary:Object.prototype.hasOwnProperty.call(data.budgetOverrides?.[monthKey]||{},category)};}).sort((a,b)=>(b.budget?b.spent/b.budget:0)-(a.budget?a.spent/a.budget:0));
   const totalBudget = budgetRows.reduce((sum,row)=>sum+row.budget,0);
-  const totalBudgetSpent = budgetRows.reduce((sum,row)=>sum+row.spent,0);
+  const totalBudgetSpent = monthExpenses;
   const remainingBudget = totalBudget-totalBudgetSpent;
   const balanceHistory = useMemo(() => {
     const ordered = [...data.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
