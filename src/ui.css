@@ -709,3 +709,12 @@ button[type="button"] > span {
 .people-repayment-history summary{font-size:11px;font-weight:650;cursor:pointer}
 .people-repayment-history>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:11px;border-bottom:1px solid var(--ui-border,#e7ebe6)}
 .people-repayment-history>div:last-child{border-bottom:0}
+
+.scenario-horizon-table{overflow-x:auto;max-width:100%}
+.scenario-horizon-table table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+.scenario-horizon-table th,.scenario-horizon-table td{padding:10px 12px;border-bottom:1px solid var(--ui-border,#e7ebe6);text-align:right;white-space:nowrap}
+.scenario-horizon-table th:first-child{text-align:left}
+.scenario-horizon-table tbody th{font-weight:650}
+.scenario-difference-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.scenario-difference-pickers label{display:grid;gap:6px;font-size:12px}
+@media(max-width:520px){.scenario-difference-pickers{grid-template-columns:1fr}}
