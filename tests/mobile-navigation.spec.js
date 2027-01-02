@@ -2,11 +2,13 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("mobile More navigation supports touch, keyboard dismissal and accessible screen changes", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("ledger.onboarding.complete","true");
+  await page.addInitScript(() => {
+    localStorage.setItem("ledger.onboarding.complete","true");
     localStorage.setItem("ledger.data.v1", JSON.stringify({
-    currency: "EUR", entries: [], budgets: {}, goals: [], pots: [], recurring: [], subscriptions: [],
-    templates: [], assets: [], liabilities: [], peopleBalances: [], categories: { income: [], expense: [] }
-  })));
+      currency: "EUR", entries: [], budgets: {}, goals: [], pots: [], recurring: [], subscriptions: [],
+      templates: [], assets: [], liabilities: [], peopleBalances: [], categories: { income: [], expense: [] }
+    }));
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
