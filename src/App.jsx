@@ -184,7 +184,7 @@ export default function App() {
     monthKey, monthEntries, monthIncome, monthExpenses, previousMonthKey,
     previousMonthEntries, previousIncome, previousExpenses, expenseByCategory,
     maxCategorySpend, monthlyTrend, categoryComparison, yearlyRecap, smartInsights,
-    budgetCategories, budgetRows, balanceHistory, chart, filtered
+    budgetCategories, budgetRows, budgetHistoryMonths, budgetHistoryRows, balanceHistory, chart, filtered
   } = useLedgerFinancials({
     data, chartMetrics, categoryCompareMode, recapYear, filter, search, dateFrom,
     dateTo, accountFilter, categoryFilter, minAmount, maxAmount, tagFilter
