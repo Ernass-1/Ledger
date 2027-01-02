@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -155,4 +155,18 @@ test("snapshot imports merge by month and date using the newest timestamp",()=>{
  assert.equal(netWorth.length,2);
  assert.equal(netWorth.find(row=>row.date==="2027-01-01").value,1100);
  assert.equal(netWorth.find(row=>row.date==="2027-01-02").value,1200);
+});
+
+
+test("subscription legacy duplicate matching requires exact identifying fields",()=>{
+ const subscription={name:"Music Plus",amount:9.99,category:"Subscriptions",account:"card"};
+ const legacy={date:"2027-01-01",type:"expense",title:"Music Plus",amount:9.99,category:"Subscriptions",account:"card",note:"Subscription payment"};
+ assert.equal(isSubscriptionOccurrenceRecorded([legacy],subscription,"2027-01-01","sub-1"),true);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,date:"2027-01-02"}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,title:"Different service"}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,category:"Entertainment"}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,account:"cash"}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,note:"Unrelated purchase"}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,amount:19.99}],subscription,"2027-01-01","sub-1"),false);
+ assert.equal(isSubscriptionOccurrenceRecorded([{...legacy,subscriptionId:"other-sub",scheduledDate:"2027-01-01"}],subscription,"2027-01-01","sub-1"),false);
 });
