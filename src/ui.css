@@ -668,6 +668,6 @@ button[type="button"] > span {
 .scenario-visual-track i.negative{background:var(--ui-danger,#b64d4d)}
 .scenario-assumption-breakdown{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid var(--ui-border);border-bottom:1px solid var(--ui-border)}
 .scenario-assumption-breakdown>span{font-size:11px;font-weight:700;color:var(--ui-text)}
-.scenario-assumption-breakdown small{font-size:11px;color:var(--ui-muted);line-height:1.5}
+.scenario-assumption-breakdown small{font-size:11px;color:var(--ui-text);line-height:1.5}
 .scenario-assumption-list{overflow-wrap:anywhere}
 @media(max-width:600px){.insights-overview-head{align-items:flex-start;flex-direction:column}.scenario-horizon-picker{width:100%}}
