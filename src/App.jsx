@@ -9,7 +9,7 @@ import PlanningScreen from "./components/PlanningScreen.jsx";
 import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
@@ -449,7 +449,7 @@ export default function App() {
             goals:mergeRecordsById(data.goals,backup.goals),pots:mergeRecordsById(data.pots,backup.pots),
             recurring:mergeRecordsById(data.recurring,backup.recurring),assets:mergeRecordsById(data.assets,backup.assets),
             liabilities:mergeRecordsById(data.liabilities,backup.liabilities),peopleBalances:mergeRecordsById(data.peopleBalances,backup.peopleBalances),
-            subscriptions:mergeRecordsById(data.subscriptions,backup.subscriptions),templates:mergeRecordsById(data.templates,backup.templates),budgetSnapshots:mergeRecordsById(data.budgetSnapshots,backup.budgetSnapshots),netWorthSnapshots:mergeRecordsById(data.netWorthSnapshots,backup.netWorthSnapshots),reminders:mergeRecordsById(data.reminders,backup.reminders),plannedCashflow:mergeRecordsById(data.plannedCashflow,backup.plannedCashflow),cashflowScenarios:mergeRecordsById(data.cashflowScenarios,backup.cashflowScenarios),
+            subscriptions:mergeRecordsById(data.subscriptions,backup.subscriptions),templates:mergeRecordsById(data.templates,backup.templates),budgetSnapshots:mergeSnapshotsByPeriod(data.budgetSnapshots,backup.budgetSnapshots,"month","capturedAt"),netWorthSnapshots:mergeSnapshotsByPeriod(data.netWorthSnapshots,backup.netWorthSnapshots,"date","createdAt"),reminders:mergeRecordsById(data.reminders,backup.reminders),plannedCashflow:mergeRecordsById(data.plannedCashflow,backup.plannedCashflow),cashflowScenarios:mergeRecordsById(data.cashflowScenarios,backup.cashflowScenarios),
             categories:{income:[...new Set([...(data.categories?.income||[]),...(cats.income||[])])],expense:[...new Set([...(data.categories?.expense||[]),...(cats.expense||[])])]}
           });
           if(saved) setNotice("Backup merged: "+unique.length+" new transactions, "+duplicates+" duplicates skipped");
