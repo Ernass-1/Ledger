@@ -439,6 +439,7 @@ test.describe("Ledger feature workflows", () => {
       .map(item => ({ screen: "transaction dialog", id: item.id, impact: item.impact, nodes: item.nodes.slice(0, 3).map(node => node.target) })));
     await page.getByRole("button",{name:"Close transaction dialog"}).click();
     await goTo(page,"Settings");
+    await page.locator("summary").filter({hasText:"Appearance"}).click();
     await page.getByRole("button",{name:"Dark",exact:true}).click();
     for(const screen of screens){
       await goTo(page,screen);
@@ -484,7 +485,7 @@ test.describe("Ledger feature workflows", () => {
     const assetForm = page.locator("form.net-worth-add");
     await assetForm.getByLabel("Name").fill("E2E savings account");
     await assetForm.getByLabel("Amount").fill("350");
-    await assetForm.getByLabel("Type",{exact:true}).selectOption("asset");
+    await assetForm.locator("select").nth(0).selectOption("asset");
     await assetForm.getByRole("button", { name: "Add item" }).click();
     await expect(page.getByText("E2E savings account", { exact: true })).toBeVisible();
 
