@@ -10,7 +10,7 @@ import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
 import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
-import { loadLedgerStorage, persistLedgerStorage } from "./ledgerStorage.js";
+import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
 const KEY = "ledger.data.v1";
@@ -20,11 +20,9 @@ const incomeCategories = ["Desk","School","Bottles","Interest","Work","Competiti
 const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); return { currency: x.currency || "EUR", entries: Array.isArray(x.entries) ? x.entries : [], budgets: x.budgets && typeof x.budgets === "object" ? x.budgets : {}, budgetRollover: x.budgetRollover && typeof x.budgetRollover === "object" ? x.budgetRollover : {}, goals: Array.isArray(x.goals) ? x.goals : [], recurring: Array.isArray(x.recurring) ? x.recurring : [], categories: x.categories && typeof x.categories === "object" ? x.categories : {income:[],expense:[]}, assets: Array.isArray(x.assets) ? x.assets : [], liabilities: Array.isArray(x.liabilities) ? x.liabilities : [], peopleBalances: Array.isArray(x.peopleBalances) ? x.peopleBalances : [], pots: Array.isArray(x.pots) ? x.pots : [], subscriptions: Array.isArray(x.subscriptions) ? x.subscriptions : [], templates: Array.isArray(x.templates) ? x.templates : [], budgetSnapshots: Array.isArray(x.budgetSnapshots) ? x.budgetSnapshots : [], netWorthSnapshots: Array.isArray(x.netWorthSnapshots) ? x.netWorthSnapshots : [], reminders: Array.isArray(x.reminders) ? x.reminders : [], plannedCashflow: Array.isArray(x.plannedCashflow) ? x.plannedCashflow : [], cashflowScenarios: Array.isArray(x.cashflowScenarios) ? x.cashflowScenarios : [] }; } catch { return { currency:"EUR", entries:[], budgets:{} }; } };
 const money = (n,c) => new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(n);
 const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
-const BACKUP_KEY = "ledger.autobackups.v1";
 const EXPORT_KEY = "ledger.lastExport.v1";
 const EXPORT_HISTORY_KEY = "ledger.exportHistory.v1";
 const readExportHistory = () => { try { const x=JSON.parse(localStorage.getItem(EXPORT_HISTORY_KEY)||"[]"); return Array.isArray(x)?x:[]; } catch { return []; } };
-const readAutoBackups = () => { try { const x=JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]"); return Array.isArray(x)?x:[]; } catch { return []; } };
 const backupLabel = value => new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
 const escapeHTML = value => String(value??"").replace(/[&<>"\']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[char]));
 
@@ -39,6 +37,7 @@ export default function App() {
       if (!active || storageWriteVersion.current !== startingVersion) return;
       setData(result.data);
       setStorageMode(result.backend);
+      setAutoBackups(result.backups || []);
       if (result.needsWrite) {
         const updatedAt=Date.now()+storageWriteVersion.current;
         persistLedgerStorage(result.data,updatedAt).catch(()=>setStorageMode("local"));
@@ -58,7 +57,7 @@ export default function App() {
     window.addEventListener("storage", syncFromOtherTab);
     return () => window.removeEventListener("storage", syncFromOtherTab);
   }, []);
-  const [autoBackups,setAutoBackups] = useState(readAutoBackups);
+  const [autoBackups,setAutoBackups] = useState([]);
   const [lastExport,setLastExport] = useState(()=>{try{return localStorage.getItem(EXPORT_KEY)||"";}catch{return "";}});
   const [exportHistory,setExportHistory] = useState(readExportHistory);
   const [theme,setTheme] = useState(()=>{try{return localStorage.getItem("ledger.theme")==="dark"?"dark":"light";}catch{return "light";}});
@@ -129,15 +128,6 @@ export default function App() {
   const [saveState,setSaveState] = useState("saved");
   const save = next => {
     try {
-      const currentRaw=localStorage.getItem(KEY);
-      if(currentRaw && currentRaw!==JSON.stringify(next)){
-        try {
-          const day=today(),backups=readAutoBackups();
-          const snapshot={id:day,data:JSON.parse(currentRaw),createdAt:new Date().toISOString()};
-          const trimmed=[snapshot,...backups.filter(b=>b.id!==day)].slice(0,5);
-          localStorage.setItem(BACKUP_KEY,JSON.stringify(trimmed));setAutoBackups(trimmed);
-        } catch { setNotice("Automatic backup could not be updated; your main data will still be saved."); }
-      }
       const month=today().slice(0,7);
       const budgetSnapshots=[...(next.budgetSnapshots||data.budgetSnapshots||[])];
       if(!budgetSnapshots.some(item=>item.month===month))budgetSnapshots.push({month,budgets:{...(next.budgets||{})},capturedAt:new Date().toISOString()});
@@ -148,16 +138,40 @@ export default function App() {
       const snapshotIndex=netWorthSnapshots.findIndex(item=>item.date===snapshot.date);
       if(snapshotIndex>=0)netWorthSnapshots[snapshotIndex]=snapshot;else netWorthSnapshots.push(snapshot);
       const complete={...next,budgetSnapshots:budgetSnapshots.slice(-120),netWorthSnapshots:netWorthSnapshots.slice(-730)};
-      localStorage.setItem(KEY,JSON.stringify(complete));setData(complete);setSaveState("saved");storageWriteVersion.current+=1;const writeVersion=storageWriteVersion.current;let previousStorageWrite=0;try{previousStorageWrite=Number(localStorage.getItem("ledger.storage.updatedAt.v1"))||0;}catch{}const updatedAt=Math.max(Date.now(),previousStorageWrite+1);persistLedgerStorage(complete,updatedAt).then(async written=>{if(!written){const latest=await loadLedgerStorage(complete);if(storageWriteVersion.current===writeVersion){try{localStorage.setItem(KEY,JSON.stringify(latest.data));}catch{}setData(latest.data);}}if(storageWriteVersion.current===writeVersion)setStorageMode("indexeddb");}).catch(()=>{if(storageWriteVersion.current===writeVersion){setStorageMode("local");setNotice("Saved in browser storage, but the IndexedDB copy could not be updated.");}});return true;
-    } catch { setSaveState("error");setNotice("Could not save: device storage may be full or unavailable. Your current screen data has not been changed.");return false; }
+      const changed=JSON.stringify(data)!==JSON.stringify(complete);
+      if(changed && data?.entries) {
+        const day=today();
+        if(!autoBackups.some(item=>item.id===day)) {
+          createLedgerBackup({id:day,data,createdAt:new Date().toISOString()})
+            .then(setAutoBackups)
+            .catch(()=>setNotice("Your data was saved, but the automatic restore point could not be created."));
+        }
+      }
+      setData(complete);setSaveState("saving");storageWriteVersion.current+=1;
+      const writeVersion=storageWriteVersion.current;
+      const updatedAt=Date.now()+writeVersion;
+      persistLedgerStorage(complete,updatedAt).then(async written=>{
+        if(!written){
+          const latest=await loadLedgerStorage(complete);
+          if(storageWriteVersion.current===writeVersion){setData(latest.data);setAutoBackups(latest.backups||[]);}
+        }
+        if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
+      }).catch(()=>{
+        if(storageWriteVersion.current===writeVersion){
+          setSaveState("error");
+          setStorageMode("unavailable");
+          setNotice("Could not save to IndexedDB. Your changes are still visible but may not survive a reload. Export a backup before leaving.");
+        }
+      });
+      return true;
+    } catch {
+      setSaveState("error");setNotice("Could not prepare this change for saving. Your current screen data has not been changed.");return false;
+    }
   };
   const createAutoBackup = () => {
-    try {
-      const snapshot={id:"manual-"+Date.now(),data,createdAt:new Date().toISOString()};
-      const next=[snapshot,...readAutoBackups()].slice(0,5);
-      localStorage.setItem(BACKUP_KEY,JSON.stringify(next));setAutoBackups(next);
-      setNotice("On-device backup created");setTimeout(()=>setNotice(""),2600);
-    } catch { setNotice("Could not create backup: device storage may be full"); }
+    createLedgerBackup({id:"manual-"+Date.now(),data,createdAt:new Date().toISOString()})
+      .then(backups=>{setAutoBackups(backups);setNotice("On-device backup created");setTimeout(()=>setNotice(""),2600);})
+      .catch(()=>setNotice("Could not create backup in IndexedDB. Check available device storage."));
   };
   const restoreAutoBackup = backup => {
     const validation=validateLedgerBackup(backup?.data);if(!validation.valid){setNotice("Cannot restore backup: "+validation.error);return;}
