@@ -254,7 +254,7 @@ export const getMissingTransactionMappings = mapping =>
 
 
 export const validBudgetMonth = month => {
-  if (typeof month !== "string" || !/^\\d{4}-\\d{2}$/.test(month)) return false;
+  if (typeof month !== "string" || !/^\d{4}-\d{2}$/.test(month)) return false;
   const value = Number(month.slice(5, 7));
   return value >= 1 && value <= 12;
 };
