@@ -21,6 +21,14 @@ async function boot(page, data = seedData()) {
 }
 
 
+async function expectDialogAccessible(page) {
+  const results = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.filter(item => ["critical", "serious", "moderate"].includes(item.impact)).map(item => ({ id: item.id, nodes: item.nodes.slice(0, 3).map(node => node.target) }))).toEqual([]);
+}
+
 async function readIndexedDBData(page) {
   return page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -84,10 +92,12 @@ test.describe("Ledger feature workflows", () => {
     });
     const preview = page.getByRole("dialog", { name: "Preview and map columns" });
     await expect(preview).toBeVisible();
+    await expectDialogAccessible(page);
     await expect(preview.locator(".import-column-mapping label").nth(0).locator("select")).toHaveValue("0");
     await preview.getByRole("button", { name: "Continue to import" }).click();
     const confirm = page.getByRole("dialog", { name: "Confirm action" });
     await expect(confirm).toBeVisible();
+    await expectDialogAccessible(page);
     await confirm.getByRole("button", { name: "Import balances" }).click();
     await expect.poll(async () => (await readIndexedDBData(page)).entries?.filter(item => item.note === "Imported from spreadsheet").length || 0).toBe(6);
     const saved = await readIndexedDBData(page);
@@ -142,6 +152,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByRole("button", { name: "Delete selected" }).click();
     const dialog = page.getByRole("dialog", { name: "Delete selected transactions?" });
     await expect(dialog).toContainText("2 transactions");
+    await expectDialogAccessible(page);
     await expect(dialog).toContainText("1 are hidden");
     await dialog.getByRole("button", { name: /Delete visible only/ }).click();
     const afterDelete=await readIndexedDBData(page);
@@ -194,6 +205,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByTitle("Edit goal").click();
     const editDialog = page.getByRole("dialog", { name: "Edit savings goal" });
     await expect(editDialog).toBeVisible();
+    await expectDialogAccessible(page);
     await editDialog.getByLabel("Savings goal name").fill("E2E revised goal");
     await editDialog.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("E2E revised goal", { exact: true })).toBeVisible();
@@ -201,6 +213,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByTitle("Delete pot").click();
     const confirmation = page.getByRole("dialog", { name: "Delete savings pot?" });
     await expect(confirmation).toBeVisible();
+    await expectDialogAccessible(page);
     await confirmation.getByRole("button", { name: "Keep pot" }).click();
     await expect(page.getByText("E2E emergency pot", { exact: true })).toBeVisible();
   });
@@ -280,6 +293,7 @@ test.describe("Ledger feature workflows", () => {
     });
     const importDialog = page.getByRole("dialog", { name: "Confirm action" });
     await expect(importDialog).toBeVisible();
+    await expectDialogAccessible(page);
     await importDialog.getByRole("button", { name: "Import backup" }).click();
     await expect(page.getByText(/Backup merged/)).toBeVisible();
 
@@ -288,6 +302,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByRole("button", { name: "Preview restore" }).first().click();
     const restoreDialog = page.getByRole("dialog", { name: "Review data to restore" });
     await expect(restoreDialog).toBeVisible();
+    await expectDialogAccessible(page);
     await restoreDialog.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByText("Backup restored")).toBeVisible();
     const restored = await readIndexedDBData(page);
@@ -471,6 +486,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByRole("button", { name: "Delete E2E edited transaction" }).click();
     const confirmation = page.getByRole("dialog", { name: "Delete transaction?" });
     await expect(confirmation).toContainText("E2E edited transaction");
+    await expectDialogAccessible(page);
     await confirmation.getByRole("button", { name: "Keep transaction" }).click();
     await expect(page.getByText("E2E edited transaction", { exact: true })).toBeVisible();
 
