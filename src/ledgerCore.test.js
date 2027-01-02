@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -105,4 +105,23 @@ test("cloud backup confirmations use accessible in-app dialogs, not browser prom
   assert.doesNotMatch(component,/window\.confirm\s*\(/);
   assert.match(component,/role="dialog"/);
   assert.match(component,/aria-modal="true"/);
+});
+
+
+test("dated financial summaries separate current, future and historical balances",()=>{
+  const entries=[
+    {id:"past",date:"2026-12-30",type:"income",amount:100,account:"card"},
+    {id:"today",date:"2027-01-02",type:"expense",amount:25,account:"cash"},
+    {id:"future",date:"2027-01-10",type:"income",amount:50,account:"card"},
+    {id:"later",date:"2027-02-01",type:"expense",amount:15,account:"cash"}
+  ];
+  const current=calculateFinancialSummary(entries,"2027-01-02");
+  const future=calculateFinancialSummary(entries);
+  assert.equal(current.total,75);
+  assert.equal(current.cardBalance,100);
+  assert.equal(current.cashBalance,-25);
+  assert.equal(future.total,110);
+  assert.equal(calculateBalanceAsOf(entries,"2027-01-09"),75);
+  assert.equal(calculateBalanceAsOf(entries,"2027-01-10"),125);
+  assert.throws(()=>calculateBalanceAsOf(entries,"2027-02-30"),/valid YYYY-MM-DD/);
 });
