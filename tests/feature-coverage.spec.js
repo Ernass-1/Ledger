@@ -288,7 +288,7 @@ test.describe("Ledger feature workflows", () => {
     await page.getByRole("button", { name: "Preview restore" }).first().click();
     const restoreDialog = page.getByRole("dialog", { name: "Review data to restore" });
     await expect(restoreDialog).toBeVisible();
-    await restoreDialog.getByRole("button", { name: "Restore backup" }).click();
+    await restoreDialog.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByText("Backup restored")).toBeVisible();
     const restored = await readIndexedDBData(page);
     expect(restored.entries.some(item => item.title === "E2E legacy import")).toBe(true);
