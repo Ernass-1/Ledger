@@ -9,7 +9,7 @@ test("cloud backup confirmation traps focus, supports Escape, and awaits cloud r
   const dialog = page.getByRole("dialog", { name: "Restore cloud backup?" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("aria-describedby", "cloud-confirm-copy");
-  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Close confirmation" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(dialog.getByRole("button", { name: "Restore backup" })).toBeFocused();
   await page.keyboard.press("Escape");
