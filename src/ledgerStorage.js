@@ -95,7 +95,7 @@ const migrateLegacyBackups = async db => {
   await new Promise((resolve, reject) => {
     const transaction = db.transaction(BACKUP_STORE, "readwrite");
     const store = transaction.objectStore(BACKUP_STORE);
-    legacy.forEach(item => { if (item?.id && item?.data) store.put(item); });
+    legacy.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 5).forEach(item => { if (item?.id && item?.data) store.put(item); });
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error || new Error("Could not migrate restore points"));
     transaction.onabort = () => reject(transaction.error || new Error("Restore-point migration was aborted"));
