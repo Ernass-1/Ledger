@@ -518,6 +518,23 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText("E2E edited transaction", { exact: true })).toHaveCount(0);
   });
 
+  test("shows the financial timeline and applies a suggested category budget", async ({ page }) => {
+    const current=new Date();
+    const monthOffset=offset=>{const d=new Date(current.getFullYear(),current.getMonth()-offset,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-12";};
+    const entries=[1,2,3].map((offset,index)=>({id:"timeline-"+index,date:monthOffset(offset),type:"expense",amount:40+index*10,title:"E2E timeline purchase "+index,category:"Food & drink",account:"card"}));
+    await boot(page,seedData({entries,goals:[{id:"goal-timeline",name:"E2E travel goal",history:[{id:"goal-event",date:monthOffset(1),type:"contribution",amount:25}]}],peopleBalances:[{id:"person-timeline",person:"E2E Sam",direction:"owed",amount:20,remaining:20,status:"open",history:[{id:"repayment-event",date:monthOffset(1),type:"repayment",amount:5}]}]}));
+    await goTo(page,"Insights");
+    await page.locator("summary").filter({hasText:"Financial timeline"}).click();
+    await expect(page.getByText("E2E timeline purchase 0",{exact:true})).toBeVisible();
+    await expect(page.getByText("E2E travel goal",{exact:true})).toBeVisible();
+    await expect(page.getByText("E2E Sam",{exact:true})).toBeVisible();
+    await page.locator("summary").filter({hasText:"Budget recommendations"}).click();
+    const recommendation=page.locator(".recommendation-row").filter({hasText:"Food & drink"});
+    await expect(recommendation).toBeVisible();
+    await recommendation.getByRole("button",{name:"Use suggestion"}).click();
+    await expect.poll(async()=>(await readIndexedDBData(page)).budgetOverrides?.[today().slice(0,7)]?.["Food & drink"]).toBeGreaterThan(0);
+  });
+
   test("covers net-worth assets, people balances and category budget settings", async ({ page }) => {
     await boot(page);
     await goTo(page, "Insights");
