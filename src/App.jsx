@@ -292,7 +292,6 @@ export default function App() {
   const savingsTargetTotal=(data.goals||[]).filter(item=>!item.archived).reduce((sum,item)=>sum+Number(item.target||0),0);
   const savingsCurrentTotal=(data.goals||[]).filter(item=>!item.archived).reduce((sum,item)=>sum+Number(item.current||0),0);
   const savingsProgressPercent=savingsTargetTotal>0?Math.min(100,savingsCurrentTotal/savingsTargetTotal*100):0;
-  const upcomingObligations30=(upcomingSchedules||[]).filter(item=>item.type==="expense"&&item.days>=0&&item.days<=30).reduce((sum,item)=>sum+Number(item.amount||0),0);
   const saveTemporaryBudget = event => {event.preventDefault();const month=budgetOverrideForm.month,category=budgetOverrideForm.category,amount=Number(budgetOverrideForm.amount);if(!validBudgetMonth(month)||!category||!(amount>0)||!Number.isFinite(amount)){setNotice("Enter a valid month, category and positive temporary budget");return;}const budgetOverrides=mergeBudgetOverrides(data.budgetOverrides,{[month]:{[category]:amount}});if(save({...data,budgetOverrides})){setBudgetOverrideForm({month,category,amount:""});setNotice("Temporary budget saved for "+month);}};
   const removeTemporaryBudget = (month,category) => {const budgetOverrides={...(data.budgetOverrides||{}),[month]:{...(data.budgetOverrides?.[month]||{})}};delete budgetOverrides[month][category];if(!Object.keys(budgetOverrides[month]).length)delete budgetOverrides[month];save({...data,budgetOverrides});};
   const clearAllBudgets = () => requestActionConfirm("Remove all standard and temporary budget limits? Historical budget snapshots will be kept.",()=>{if(save({...data,budgets:{},budgetOverrides:{},budgetRollover:{}}))setNotice("All active budgets removed");},"Remove all budgets");
@@ -626,6 +625,7 @@ export default function App() {
   };
   const applyImportPreview = () => {if(!importPreview)return;const preview=importPreview;setImportPreview(null);importData(preview.file,preview.mapping);};
   const upcomingSchedules = [...(data.recurring||[]).map(item=>({...item,source:"recurring"})),...(data.subscriptions||[]).filter(item=>item.active!==false).map(item=>({...item,title:item.name,type:"expense",source:"subscription"}))].map(item=>{const due=new Date((item.nextDate||today())+"T12:00:00");const now=new Date(today()+"T12:00:00");const days=Math.round((due-now)/86400000);return {...item,days};}).sort((a,b)=>(a.nextDate||"").localeCompare(b.nextDate||""));
+  const upcomingObligations30=(upcomingSchedules||[]).filter(item=>item.type==="expense"&&item.days>=0&&item.days<=30).reduce((sum,item)=>sum+Number(item.amount||0),0);
   const overdueSchedules = upcomingSchedules.filter(item=>item.days<0);
   const dueSoonSchedules = upcomingSchedules.filter(item=>item.days>=0&&item.days<=7);
   const upcomingTotal = dueSoonSchedules.reduce((sum,item)=>sum+Number(item.amount||0),0);
