@@ -1794,7 +1794,7 @@ button[type="button"] > span {
 .insights-group-heading p{margin:0;color:#626f65;font-size:11px;line-height:1.5}
 .insights-group>.insights-disclosure{margin:0 0 9px;border:1px solid #e8ebe5;border-radius:12px;background:#fff;overflow:clip;box-shadow:0 2px 8px rgba(34,54,39,.025)}
 .insights-group>.insights-disclosure:last-child{margin-bottom:0}
-.insights-group>.insights-disclosure>summary{min-height:54px;padding:14px 17px;font-size:12px;font-weight:700;color:#35473a;gap:10px}
+.insights-group>.insights-disclosure>summary{min-height:54px;padding:14px 17px;font-size:12px;font-weight:700;color:#35473a}
 .insights-group>.insights-disclosure>summary::after{margin-left:auto;flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#f1f5f0;color:#57735e;font-size:17px}
 .insights-group>.insights-disclosure[open]>summary{background:#fbfcfa;border-bottom:1px solid #edf0eb}
 .insights-group>.insights-disclosure>.monthly-panel{border:0;border-radius:0;box-shadow:none;margin:0;padding:18px 19px 20px}
