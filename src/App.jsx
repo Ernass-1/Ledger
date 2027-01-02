@@ -307,8 +307,11 @@ export default function App() {
       months.push({key,label:d.toLocaleDateString(undefined,{month:"short"}),income:inc,expenses:exp,net:inc-exp,count:totals.count-cutoff.length});
     }
     const scale=Math.max(1,...months.flatMap(m=>[m.income,m.expenses]));
-    const average=months.reduce((sum,m)=>sum+m.expenses,0)/months.length;
-    return {months,scale,average,highest:months.reduce((best,m)=>m.expenses>best.expenses?m:best,months[0])};
+    const currentKey=today().slice(0,7);
+    const completedMonths=months.filter(month=>month.key!==currentKey);
+    const average=completedMonths.length?completedMonths.reduce((sum,m)=>sum+m.expenses,0)/completedMonths.length:0;
+    const highest=completedMonths.reduce((best,m)=>m.expenses>best.expenses?m:best,completedMonths[0]||months[0]);
+    return {months,scale,average,highest,completedMonthCount:completedMonths.length,currentMonthPartial:months.some(month=>month.key===currentKey)};
   },[data.entries,entryAggregates]);
   const monthKey = today().slice(0,7);
   const monthEntries = data.entries.filter(e=>e.date?.slice(0,7)===monthKey&&e.date<=today());
