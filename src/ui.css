@@ -9,6 +9,14 @@
   --ui-radius-md:13px;
   --ui-radius-lg:17px;
   --ui-control-height:46px;
+  --ui-text:#26332b;
+  --ui-muted:#748078;
+  --ui-surface:#fff;
+  --ui-surface-soft:#f7f9f6;
+  --ui-border:#e5e9e3;
+  --ui-accent:#315b40;
+  --ui-positive:#347a4b;
+  --ui-negative:#ad4f4f;
 }
 .shell{min-height:100dvh}
 .content{padding-top:clamp(18px,3vw,30px);padding-bottom:calc(94px + env(safe-area-inset-bottom))}
@@ -733,3 +741,15 @@ button[type="button"] > span {
 @media(max-width:520px){.transaction-pagination{align-items:stretch;flex-direction:column}.transaction-pagination>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.transaction-pagination button{padding:0 8px}}
 @media(max-width:360px){.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}.mobile-nav button{min-width:0;padding:5px 1px;font-size:9px}.mobile-nav button svg{width:17px;height:17px}.mobile-more-menu{grid-template-columns:1fr;max-height:calc(100dvh - 112px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}}
 @media(max-height:520px){.mobile-more-menu{top:8px;bottom:calc(72px + env(safe-area-inset-bottom));max-height:none;overflow-y:auto;overscroll-behavior:contain}}
+
+.theme-dark{--ui-text:#edf4ee;--ui-muted:#a5b2a7;--ui-surface:#1b251e;--ui-surface-soft:#243127;--ui-border:#3b4b3e;--ui-accent:#8fbd98;--ui-positive:#8fca9b;--ui-negative:#ef9999}
+.theme-dark .scenario-visual-track{background:#344238}
+.theme-dark .scenario-visual-track i.positive{background:var(--ui-positive)}
+.theme-dark .scenario-visual-track i.negative{background:var(--ui-negative)}
+.theme-dark .spend-heat-1{background:#263c2d}
+.theme-dark .spend-heat-2{background:#315c3c}
+.theme-dark .spend-heat-3{background:#438050}
+.theme-dark .spend-heat-4{background:#65a873}
+.theme-dark .forecast-included-list,.theme-dark .backup-preview-summary,.theme-dark .net-worth-change,.theme-dark .net-worth-snapshot-tools,.theme-dark .reconciliation-form{border-color:var(--ui-border)}
+.theme-dark .forecast-included-list>label,.theme-dark .people-repayment-history>div{border-color:var(--ui-border)}
+.theme-dark .forecast-included-list>label small,.theme-dark .people-repayment-history{color:var(--ui-muted)}
