@@ -263,7 +263,7 @@ test.describe("Ledger feature workflows", () => {
     await expect(restoreDialog).toBeVisible();
     await restoreDialog.getByRole("button", { name: "Restore backup" }).click();
     await expect(page.getByText("Backup restored")).toBeVisible();
-    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem("ledger.data.v1") || "{}"));
+    const restored = await readIndexedDBData(page);
     expect(restored.entries.some(item => item.title === "E2E legacy import")).toBe(true);
   });
 
