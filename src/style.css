@@ -1960,3 +1960,7 @@ button[type="button"] > span {
 .insights-group>.insights-disclosure[open] > .monthly-panel{max-height:min(66vh,680px)}
 .insights-group>.insights-disclosure[open] > :not(summary) :where(table,.category-comparison-list,.yearly-recap-chart){max-width:100%}
 @media(max-width:600px){.insights-group>.insights-disclosure[open] > :not(summary){max-height:62vh}}
+
+/* Accessible helper text in the Goals creation disclosures. */
+.goals-creation-disclosure>summary small{color:#4f5c52}
+.theme-dark .goals-creation-disclosure>summary small{color:#c0cbc2}
