@@ -167,7 +167,7 @@ test.describe("Ledger feature workflows", () => {
     await expect(page.getByText(/Backup merged/)).toBeVisible();
 
     await page.getByRole("button", { name: "Create backup now" }).click();
-    await expect(page.getByText("On-device restore points")).toBeVisible();
+    await expect(page.getByText("On-device restore points", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Restore" }).first().click();
     const restoreDialog = page.getByRole("dialog", { name: "Confirm action" });
     await expect(restoreDialog).toBeVisible();
