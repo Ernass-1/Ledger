@@ -248,8 +248,15 @@ export const restrictSelectionToVisible = (selectedIds, visibleIds) => {
 };
 
 
-export const detectSpreadsheetImportKind = detected =>
-  detected?.type >= 0 || detected?.description >= 0 || detected?.amount >= 0 ? "transactions" : "balances";
+export const detectSpreadsheetImportKind = detected => {
+  const hasAmount=Number.isInteger(detected?.amount)&&detected.amount>=0;
+  const hasDescription=Number.isInteger(detected?.description)&&detected.description>=0;
+  const hasType=Number.isInteger(detected?.type)&&detected.type>=0;
+  const hasAccount=Number.isInteger(detected?.account)&&detected.account>=0;
+  // A single generic column such as Amount or Description is not enough to
+  // classify a sheet as transactions; balance-history sheets often contain one.
+  return hasAmount&&hasDescription&&(hasType||hasAccount)?"transactions":"balances";
+};
 
 export const getMissingTransactionMappings = mapping =>
   ["date", "type", "category", "description", "amount", "account"].filter(field => !Number.isInteger(mapping?.[field]) || mapping[field] < 0);
