@@ -9,7 +9,7 @@ import PlanningScreen from "./components/PlanningScreen.jsx";
 import UpcomingScreen from "./components/UpcomingScreen.jsx";
 import RecurringScreen from "./components/RecurringScreen.jsx";
 import SubscriptionsScreen from "./components/SubscriptionsScreen.jsx";
-import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions } from "./ledgerCore.js";
+import { validISODate, advanceCalendarDate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings, validBudgetMonth, calculateBudgetAllowance, mergeBudgetOverrides, advanceCalendarMonths, summarizeScenarioAssumptions, isActualRecordedEntry, isFutureDatedEntry } from "./ledgerCore.js";
 import { loadLedgerStorage, persistLedgerStorage, createLedgerBackup } from "./ledgerStorage.js";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Plus, Search, Download, Upload, Trash2, Pencil, X, LayoutDashboard, List, Settings, Check, ChevronDown, BarChart3, Target, CalendarDays, CalendarClock, CreditCard, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Repeat, AlertCircle } from "lucide-react";
 
@@ -192,10 +192,10 @@ export default function App() {
   const futureFinancialSummary = calculateFinancialSummary(data.entries);
   const { total, income, expenses, cardBalance, cashBalance } = financialSummary;
   const futureTotal = futureFinancialSummary.total;
-  const reportBalanceAsOf = calculateBalanceAsOf(data.entries, reportTo || today());
+  const reportBalanceAsOf = calculateBalanceAsOf(data.entries, reportTo && reportTo < today() ? reportTo : today());
   const [selectedChartIndex,setSelectedChartIndex] = useState(null);
   const [chartMetrics,setChartMetrics] = useState(["total"]);
-  const reportEntries = data.entries.filter(e=>(reportFrom||reportTo?(!reportFrom||e.date>=reportFrom)&&(!reportTo||e.date<=reportTo):e.date?.slice(0,7)===reportMonth)&&(reportType==="All"||e.type===reportType)&&(reportCategory==="All"||e.category===reportCategory)).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+  const reportEntries = data.entries.filter(e=>(reportFrom||reportTo?(!reportFrom||e.date>=reportFrom)&&(!reportTo||e.date<=reportTo):e.date?.slice(0,7)===reportMonth)&&(reportType==="All"||e.type===reportType)&&(reportCategory==="All"||e.category===reportCategory)&&isActualRecordedEntry(e,today())).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
   const reportIncome = reportEntries.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0);
   const reportExpenses = reportEntries.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
   const reportTransfers = reportEntries.filter(e=>e.type==="transfer").reduce((sum,e)=>sum+Number(e.amount||0),0);
@@ -246,7 +246,7 @@ export default function App() {
     return {rows,currentLabel,previousLabel,totalCurrent:rows.reduce((sum,row)=>sum+row.current,0),totalPrevious:rows.reduce((sum,row)=>sum+row.previous,0)};
   },[data.entries,categoryCompareMode]);
   const yearlyRecap = useMemo(() => {
-    const year=String(recapYear), entries=data.entries.filter(e=>e.date?.slice(0,4)===year);
+    const year=String(recapYear), entries=data.entries.filter(e=>e.date?.slice(0,4)===year&&isActualRecordedEntry(e,today()));
     const income=entries.filter(e=>e.type==="income").reduce((sum,e)=>sum+Number(e.amount||0),0);
     const expenses=entries.filter(e=>e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0);
     const transfers=entries.filter(e=>e.type==="transfer").reduce((sum,e)=>sum+Number(e.amount||0),0);
@@ -260,7 +260,7 @@ export default function App() {
     return {income,expenses,transfers,net:income-expenses,categories,months,historyCount:history.length,savedIn,savedOut,savedNet:savedIn-savedOut,goalProgress,completedGoals,max,entryCount:entries.length};
   },[data.entries,data.goals,data.pots,recapYear]);
   const budgetHistoryMonths = Array.from({length:6},(_,index)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(5-index));return {key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:d.toLocaleDateString(undefined,{month:"short",year:"2-digit"})};});
-  const budgetHistoryRows = [...new Set([...Object.keys(data.budgets||{}),...Object.values(data.budgetOverrides||{}).flatMap(month=>Object.keys(month||{})),...(data.budgetSnapshots||[]).flatMap(item=>Object.keys(item.budgets||{}))])].sort().map(category=>({category,months:budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);const budget=snapshot?Number(snapshot.budgets?.[category]||0):null;const spent=data.entries.filter(e=>e.type==="expense"&&e.category===category&&e.date?.slice(0,7)===month.key).reduce((sum,e)=>sum+Number(e.amount||0),0);return {...month,spent,budget,percent:budget>0?spent/budget*100:0,saved:!!snapshot};})})).filter(row=>row.months.some(month=>month.saved||month.spent>0));
+  const budgetHistoryRows = [...new Set([...Object.keys(data.budgets||{}),...Object.values(data.budgetOverrides||{}).flatMap(month=>Object.keys(month||{})),...(data.budgetSnapshots||[]).flatMap(item=>Object.keys(item.budgets||{}))])].sort().map(category=>({category,months:budgetHistoryMonths.map(month=>{const snapshot=(data.budgetSnapshots||[]).find(item=>item.month===month.key);const budget=snapshot?Number(snapshot.budgets?.[category]||0):null;const spent=data.entries.filter(e=>e.type==="expense"&&e.category===category&&e.date?.slice(0,7)===month.key&&isActualRecordedEntry(e,today())).reduce((sum,e)=>sum+Number(e.amount||0),0);return {...month,spent,budget,percent:budget>0?spent/budget*100:0,saved:!!snapshot};})})).filter(row=>row.months.some(month=>month.saved||month.spent>0));
   const saveTemporaryBudget = event => {event.preventDefault();const month=budgetOverrideForm.month,category=budgetOverrideForm.category,amount=Number(budgetOverrideForm.amount);if(!validBudgetMonth(month)||!category||!(amount>0)||!Number.isFinite(amount)){setNotice("Enter a valid month, category and positive temporary budget");return;}const budgetOverrides=mergeBudgetOverrides(data.budgetOverrides,{[month]:{[category]:amount}});if(save({...data,budgetOverrides})){setBudgetOverrideForm({month,category,amount:""});setNotice("Temporary budget saved for "+month);}};
   const removeTemporaryBudget = (month,category) => {const budgetOverrides={...(data.budgetOverrides||{}),[month]:{...(data.budgetOverrides?.[month]||{})}};delete budgetOverrides[month][category];if(!Object.keys(budgetOverrides[month]).length)delete budgetOverrides[month];save({...data,budgetOverrides});};
   const clearAllBudgets = () => requestActionConfirm("Remove all standard and temporary budget limits? Historical budget snapshots will be kept.",()=>{if(save({...data,budgets:{},budgetOverrides:{}}))setNotice("All active budgets removed");},"Remove all budgets");
@@ -340,7 +340,7 @@ export default function App() {
   const calendarMonthSchedules = calendarScheduledItems.filter(row=>row.date.slice(0,7)===calendarMonth);
   const calendarScheduledIncome = calendarMonthSchedules.filter(row=>row.item.type==="income").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
   const calendarScheduledExpenses = calendarMonthSchedules.filter(row=>row.item.type==="expense").reduce((sum,row)=>sum+Number(row.item.amount||0),0);
-  const calendarDailySpend = calendarCells.map(date=>({date,amount:data.entries.filter(e=>e.date===date&&e.type==="expense").reduce((sum,e)=>sum+Number(e.amount||0),0)}));
+  const calendarDailySpend = calendarCells.map(date=>({date,amount:data.entries.filter(e=>e.date===date&&e.type==="expense"&&isActualRecordedEntry(e,today())).reduce((sum,e)=>sum+Number(e.amount||0),0)}));
   const calendarMonthSpend = calendarDailySpend.filter(day=>day.date.slice(0,7)===calendarMonth);
   const calendarSpendMax = Math.max(0,...calendarMonthSpend.map(day=>day.amount));
   const calendarSpendDays = calendarMonthSpend.filter(day=>day.amount>0);
