@@ -1776,3 +1776,10 @@ button[type="button"] > span {
 .theme-dark .transaction-amount.income{color:#a7dcb0}
 .theme-dark .transaction-amount.expense{color:#d7e0d8}
 .theme-dark .transaction-info span{color:#c0cbc1}
+
+
+/* Spreadsheet import validation summary */
+.import-preview-counts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;margin:12px 0;border:1px solid var(--border,#d9dfd9);border-radius:12px;background:var(--surface-soft,#f7f8f6);font-size:13px;color:var(--text,#26332b)}
+.import-preview-counts strong{width:100%;font-size:13px}
+.import-preview-counts span{font-variant-numeric:tabular-nums}
+.theme-dark .import-preview-counts{background:#202923;border-color:#3a4a3e;color:#edf3ee}
