@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible } from "./ledgerCore.js";
+import { advanceCalendarDate, validISODate, dueDatesThrough, calculateFinancialSummary, calculateBalanceAsOf, classifyTransactionAccount, calculateNetWorth, validateLedgerBackup, mergeImportedTransactions, mergeRecordsById, isRecurringOccurrenceRecorded, upsertMonthlyBudgetSnapshot, mergeSnapshotsByPeriod, isSubscriptionOccurrenceRecorded, getSelectionSummary, restrictSelectionToVisible, detectSpreadsheetImportKind, getMissingTransactionMappings } from "./ledgerCore.js";
 import { readFileSync } from "node:fs";
 test("validates real ISO calendar dates",()=>{assert.equal(validISODate("2024-02-29"),true);assert.equal(validISODate("2025-02-29"),false);assert.equal(validISODate("2025-13-01"),false);assert.equal(validISODate("2025-2-01"),false);});
 test("monthly dates retain original anchor across short months",()=>{assert.equal(advanceCalendarDate("2025-01-31","monthly",31),"2025-02-28");assert.equal(advanceCalendarDate("2025-02-28","monthly",31),"2025-03-31");assert.equal(advanceCalendarDate("2024-01-31","monthly",31),"2024-02-29");assert.equal(advanceCalendarDate("2024-02-29","monthly",31),"2024-03-31");});
@@ -179,4 +179,13 @@ test("bulk selection summary exposes hidden selections and can restrict to visib
  assert.equal(summary.hiddenCount,1);
  assert.deepEqual(summary.hiddenSelectedIds,["b"]);
  assert.deepEqual(restrictSelectionToVisible(["a","b","c","a"],["a","c"]),["a","c"]);
+});
+
+
+test("transaction spreadsheet detection never falls through to balance import when mappings are incomplete",()=>{
+ const kind=detectSpreadsheetImportKind({date:0,type:1,description:2,amount:3,card:-1,cash:-1});
+ assert.equal(kind,"transactions");
+ assert.deepEqual(getMissingTransactionMappings({date:0,type:1,description:2,amount:3,category:-1,account:-1}),["category","account"]);
+ assert.deepEqual(getMissingTransactionMappings({date:0,type:1,description:2,amount:3,category:4,account:5}),[]);
+ assert.equal(detectSpreadsheetImportKind({date:0,card:1,cash:2}),"balances");
 });
