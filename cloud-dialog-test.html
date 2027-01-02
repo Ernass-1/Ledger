@@ -4,7 +4,7 @@
 <body><main id="root"></main><script type="module">
 import React from "react";
 import { createRoot } from "react-dom/client";
-import CloudBackups from "/src/CloudBackups.jsx";
+import CloudBackups from "./src/CloudBackups.jsx";
 const payload = { backupVersion: 2, app: "Ledger", currency: "EUR", entries: [], budgets: {}, goals: [], recurring: [], categories: { income: [], expense: [] } };
 const rows = [{ id: "cloud-backup-1", created_at: "2027-01-02T10:00:00.000Z" }];
 const fakeClient = {

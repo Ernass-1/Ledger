@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("cloud backup confirmation traps focus, supports Escape, and awaits cloud restore", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4174/cloud-dialog-test.html");
+  await page.goto("http://127.0.0.1:4174/Ledger/cloud-dialog-test.html");
   await expect(page.getByRole("heading", { name: "Cloud backups" })).toBeVisible();
   const restoreTrigger = page.getByRole("button", { name: "Restore" });
   await expect(restoreTrigger).toBeVisible();
@@ -23,7 +23,7 @@ test("cloud backup confirmation traps focus, supports Escape, and awaits cloud r
 });
 
 test("cloud delete confirmation has an accessible description and Escape dismissal", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4174/cloud-dialog-test.html");
+  await page.goto("http://127.0.0.1:4174/Ledger/cloud-dialog-test.html");
   const trigger = page.getByRole("button", { name: "Delete backup" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Delete cloud backup?" });
