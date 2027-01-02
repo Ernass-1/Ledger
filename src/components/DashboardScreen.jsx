@@ -2,7 +2,7 @@ import React from "react";
 import { Wallet } from "lucide-react";
 
 export default function DashboardScreen({
-  dashboardOrder, dashboardWidgets, money, total, data, futureTotal,
+  tab, dashboardOrder, dashboardWidgets, money, total, data, futureTotal,
   cardBalance, cashBalance, chartMetrics, setChartMetrics, chart,
   balanceHistory, selectedChartIndex, setSelectedChartIndex,
   monthIncome, monthExpenses, budgetRows, totalBudget, totalBudgetSpent,
