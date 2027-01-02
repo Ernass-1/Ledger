@@ -228,3 +228,17 @@ export const isSubscriptionOccurrenceRecorded = (entries, subscription, date, su
       String(entry.note || "").trim().toLowerCase() === "subscription payment";
   });
 };
+
+
+export const getSelectionSummary = (selectedIds, visibleIds) => {
+  const selected = [...new Set(selectedIds || [])];
+  const visible = new Set(visibleIds || []);
+  const visibleSelectedIds = selected.filter(id => visible.has(id));
+  const hiddenSelectedIds = selected.filter(id => !visible.has(id));
+  return { totalCount: selected.length, visibleCount: visibleSelectedIds.length, hiddenCount: hiddenSelectedIds.length, visibleSelectedIds, hiddenSelectedIds };
+};
+
+export const restrictSelectionToVisible = (selectedIds, visibleIds) => {
+  const visible = new Set(visibleIds || []);
+  return [...new Set(selectedIds || [])].filter(id => visible.has(id));
+};
