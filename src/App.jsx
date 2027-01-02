@@ -31,6 +31,7 @@ export default function App() {
   const [storageMode,setStorageMode] = useState("checking");
   const storageWriteVersion = useRef(0);
   const storageRevision = useRef(0);
+  const storageNextRevision = useRef(0);
   const pendingSaveRef = useRef(false);
   const lastSavePromise = useRef(Promise.resolve(true));
   useEffect(() => {
@@ -39,12 +40,12 @@ export default function App() {
     loadLedgerStorage(read()).then(result => {
       if (!active || storageWriteVersion.current !== startingVersion) return;
       setData(result.data);
-      storageRevision.current=Number(result.revision||0);
+      storageRevision.current=Number(result.revision||0);storageNextRevision.current=storageRevision.current;
       setStorageMode(result.backend);
       setAutoBackups(result.backups || []);
       if (result.needsWrite) {
         const updatedAt=Date.now()+storageWriteVersion.current;
-        persistLedgerStorage(result.data,updatedAt,storageRevision.current).then(written=>{if(written)storageRevision.current=updatedAt;}).catch(()=>setStorageMode("local"));
+        persistLedgerStorage(result.data,updatedAt,storageRevision.current).then(written=>{if(written){storageRevision.current=updatedAt;storageNextRevision.current=updatedAt;}}).catch(()=>setStorageMode("local"));
       }
     }).catch(() => { if (active) setStorageMode("local"); });
     return () => { active = false; };
@@ -56,7 +57,7 @@ export default function App() {
     const localVersion=storageWriteVersion.current;
     loadLedgerStorage(read()).then(result => {
       if(storageWriteVersion.current!==localVersion || Number(result.revision||0)<Number(message.updatedAt)) return;
-      storageRevision.current=Number(result.revision||0);
+      storageRevision.current=Number(result.revision||0);storageNextRevision.current=storageRevision.current;
       setData(result.data);
       setAutoBackups(result.backups||[]);
       setSaveState("saved");
@@ -176,12 +177,14 @@ export default function App() {
       setData(complete);setSaveState("saving");storageWriteVersion.current+=1;
       const writeVersion=storageWriteVersion.current;
       const updatedAt=Date.now()+writeVersion;
+      const expectedRevision=storageNextRevision.current;
+      storageNextRevision.current=updatedAt;
       pendingSaveRef.current=true;
-      lastSavePromise.current=persistLedgerStorage(complete,updatedAt,storageRevision.current).then(async written=>{
+      lastSavePromise.current=persistLedgerStorage(complete,updatedAt,expectedRevision).then(async written=>{
         if(!written){
           const latest=await loadLedgerStorage(complete);
-          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
-        } else { storageRevision.current=updatedAt; }
+          if(storageWriteVersion.current===writeVersion){storageRevision.current=Number(latest.revision||0);storageNextRevision.current=storageRevision.current;setData(latest.data);setAutoBackups(latest.backups||[]);setNoticeState("A newer change was saved in another tab. This tab has refreshed to the latest version.");}
+        } else { storageRevision.current=updatedAt;storageNextRevision.current=updatedAt; }
         if(storageWriteVersion.current===writeVersion){setStorageMode("indexeddb");setSaveState("saved");}
         pendingSaveRef.current=false;
         return Boolean(written);
