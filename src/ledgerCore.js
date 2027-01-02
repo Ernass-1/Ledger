@@ -70,23 +70,8 @@ export const calculateBalanceAsOf = (entries, date) => {
   return calculateFinancialSummary(entries, date).total;
 };
 
-export const isRecurringOccurrenceRecorded = (entries, schedule, date, recurringId) => {
-  const amount = Math.round(Number(schedule.amount) * 100);
-  const title = String(schedule.title || "").trim().toLowerCase();
-  const category = String(schedule.category || "").trim().toLowerCase();
-  const account = schedule.account || "card";
-  const note = String(schedule.note || "Recurring transaction").trim();
-  return (entries || []).some(entry => {
-    if (entry.date !== date || entry.type !== (schedule.type || "expense") ||
-        Math.round(Number(entry.amount) * 100) !== amount) return false;
-    if (entry.recurringId === recurringId && entry.scheduledDate === date) return true;
-    if (entry.recurringId || entry.subscriptionId) return false;
-    return String(entry.title || "").trim().toLowerCase() === title &&
-      String(entry.category || "").trim().toLowerCase() === category &&
-      (entry.account || "card") === account &&
-      String(entry.note || "").trim() === note;
-  });
-};
+export const isRecurringOccurrenceRecorded = (entries, schedule, date, recurringId) =>
+  isForecastOccurrenceRecorded(entries, "recurring", recurringId, date);
 
 export const calculateNetWorth = ({ cardBalance = 0, cashBalance = 0, assets = [], liabilities = [], peopleBalances = [] }) => {
   const assetTotal = assets.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -222,22 +207,8 @@ export const mergeSnapshotsByPeriod = (existing, incoming, periodField, timestam
 
 
 // Conservative legacy subscription-payment matching: require the exact occurrence date and all identifying fields.
-export const isSubscriptionOccurrenceRecorded = (entries, subscription, date, subscriptionId) => {
-  const amount = Math.round(Number(subscription?.amount) * 100);
-  const title = String(subscription?.name || "").trim().toLowerCase();
-  const category = String(subscription?.category || "Subscriptions").trim().toLowerCase();
-  const account = subscription?.account || "card";
-  return (entries || []).some(entry => {
-    if (entry?.date !== date || entry?.type !== "expense" || Math.round(Number(entry?.amount) * 100) !== amount) return false;
-    if (entry.subscriptionId === subscriptionId && entry.scheduledDate === date) return true;
-    if (entry.subscriptionId || entry.recurringId) return false;
-    return String(entry.title || "").trim().toLowerCase() === title &&
-      String(entry.category || "Subscriptions").trim().toLowerCase() === category &&
-      (entry.account || "card") === account &&
-      String(entry.note || "").trim().toLowerCase() === "subscription payment";
-  });
-};
-
+export const isSubscriptionOccurrenceRecorded = (entries, subscription, date, subscriptionId) =>
+  isForecastOccurrenceRecorded(entries, "subscription", subscriptionId, date);
 
 export const getSelectionSummary = (selectedIds, visibleIds) => {
   const selected = [...new Set(selectedIds || [])];
